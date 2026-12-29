@@ -89,6 +89,9 @@ function ic(name,cls){return `<svg class="${cls||"ic"}" aria-hidden="true"><use 
 function emblem(tid){const t=TEAMS.find(x=>x.id===tid);return `<svg class="emblem" aria-hidden="true" style="color:${t?t.color:"#fff"}"><use href="#emblem-${tid}"/></svg>`}
 function gradeColor(g){return {SSR:"#FFD34D",SR:"#C084FC",R:"#60A5FA",N:"#CBD5E1"}[g]||"#fff"}
 function statsOf(p){return p.pos==="P"?[["구위",p.pit],["제구",p.ctl],["체력",p.sta]]:[["타격",p.bat],["파워",p.pow],["주력",p.spd],["수비",p.def]]}
+/* v1.1.1: 프로스피A식 능력치 등급 문자 — S 90+ / A 80+ / B 70+ / C 70미만 */
+function statRank(v){return v>=90?["s","S"]:v>=80?["a","A"]:v>=70?["b","B"]:["c","C"]}
+function statRowsHTML(p){const stats=statsOf(p);return stats.map(s=>{const rk=statRank(s[1]);return `<div class="ds-stat t-${rk[0]}"><span>${s[0]}</span><div class="ds-bar"><i style="width:${Math.max(0,Math.min(100,s[1]))}%"></i></div><b>${s[1]}</b><em class="ds-tg">${rk[1]}</em></div>`}).join("")}
 function save(){localStorage.setItem("bb_state",JSON.stringify(S));renderHead();if(token&&serverOk)api("/api/state","PUT",{state:S}).catch(()=>{})}
 async function api(path,method,body){const r=await fetch(API+path,{method:method||"GET",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:body?JSON.stringify(body):undefined});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j}
@@ -107,16 +110,15 @@ function closeModalKeepResult(){closeModal()}
 $("#modalLayer").addEventListener("click",e=>{if(e.target.id==="modalLayer")closeModal()});
 
 /* ===== card renderers ===== */
-function fullCard(id,size,level){const p=eff(id,level===undefined?lv(id):level),t=teamOf(id),stats=statsOf(p);
+function fullCard(id,size,level){const p=eff(id,level===undefined?lv(id):level),t=teamOf(id);
   return `<div class="ds-card ${size||"full"} ${p.grade}" style="--tc:${t.color}">
     <div class="ds-stripe"></div>
     <div class="ds-body">
       <div class="ds-head"><span class="ds-grade">${p.grade}</span><div><div class="ds-ovr num">${p.ovr}</div><span class="ds-pos">${p.pos}</span></div></div>
       <div class="ds-art bust-${bustOf(id)}"></div>
       <div class="ds-name">${esc(p.name)}</div>
-      <div class="ds-team">${emblem(t.id)}<span>${esc(t.name)}</span></div>
-      <div class="ds-stats">${stats.map(s=>`<div class="ds-stat"><span>${s[0]}</span><div class="ds-bar"><i style="width:${Math.max(0,Math.min(100,s[1]))}%"></i></div><b>${s[1]}</b></div>`).join("")}</div>
-      <div class="ds-lv">LV +${p.lv}</div>
+      <div class="ds-team">${emblem(t.id)}<span class="ds-team-name">${esc(t.name)}</span><span class="ds-lv">LV +${p.lv}</span></div>
+      <div class="ds-stats">${statRowsHTML(p)}</div>
     </div>
   </div>`}
 function tileCard(id){const p=eff(id,lv(id)),t=teamOf(id),c=S.cards[id]||{n:0,lv:0};
@@ -1309,7 +1311,7 @@ function renderSettings(){
     <div class="set-section">
       <div class="set-row"><button class="ds-btn ds-btn-ghost set-btn" style="flex:1" onclick="settingsView='support';renderSettings()">${ic("info")} 고객지원</button><button class="ds-btn ds-btn-ghost set-btn" style="flex:1" onclick="settingsView='terms';renderSettings()">${ic("shield")} 약관·개인정보</button></div>
     </div>
-    <div class="ver-line">스타디움 나이트 카드 베이스볼 v1.1.0</div>`;
+    <div class="ver-line">스타디움 나이트 카드 베이스볼 v1.1.1</div>`;
   }else if(settingsView==="account"){
     body=`<button class="link-btn" style="margin-bottom:8px" onclick="settingsView='main';renderSettings()">${ic("back")} 설정으로</button>
       ${userName?`<div class="acct-logged"><div><div class="acct-name">${esc(userName)}</div><div class="sub">${serverOk?"서버에 저장 중":"서버 연결 안 됨"}</div></div><button class="ds-btn ds-btn-danger set-btn" onclick="logout()">${ic("logout")} 로그아웃</button></div>`:

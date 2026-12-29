@@ -1066,6 +1066,67 @@ table.rank-table tr.me td:first-child{box-shadow:inset 4px 0 0 var(--ds-gold)}
 .pv-next-rw-note{font-size:11.5px;color:var(--ds-text-mid);font-weight:700}
 .pv-bonus-note{padding:8px 12px;border-radius:11px;background:rgba(255,201,74,.08);border:1px solid rgba(255,201,74,.3);font-size:12px;color:var(--ds-text-mid);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pv-bonus-note b{color:var(--ds-gold-hi)}
+
+/* ===== v1.1.1 카드 스탯 가독성 개편 (프로스피A 등급문자 S/A/B/C + MLB 9이닝스 고대비 숫자배지 비율 반영) ===== */
+:root{--st-s-bg:linear-gradient(90deg,#FFE066 0%,#FFA51F 45%,#FF4D4D 100%);--st-a-bg:linear-gradient(90deg,#FFB02E 0%,#FF7A1A 60%,#FFD166 100%);--st-b-bg:linear-gradient(90deg,#34D399 0%,#22D3EE 100%);--st-c-bg:linear-gradient(90deg,#94A3B8 0%,#CBD5E1 100%)}
+.home-feature{height:448px}
+/* ---- full card 320x448 ---- */
+.ds-card.full{width:320px;height:448px;border-radius:18px}
+.ds-card.full .ds-head{padding:8px 13px 0}
+.ds-card.full .ds-grade{height:34px;padding:0 13px;border-radius:10px;background:rgba(0,0,0,.72);border:1.5px solid currentColor;font-size:21px;letter-spacing:.04em;box-shadow:0 2px 6px rgba(0,0,0,.55)}
+.ds-card.full .ds-ovr{font-size:52px;line-height:.9;letter-spacing:-.02em;text-shadow:0 3px 0 rgba(0,0,0,.62),0 0 18px currentColor,0 0 3px rgba(0,0,0,.95)}
+.ds-card.full .ds-pos{margin-top:4px;font-size:14px;color:#C9D7EA}
+.ds-card.full .ds-art{margin:3px 11px 0;height:auto;flex:1 1 auto;min-height:120px;border-radius:12px}
+.ds-card.full .ds-name{padding:8px 14px 0;font-size:24px}
+.ds-card.full .ds-team{gap:6px;padding:2px 14px 0;font-size:13.5px;font-weight:700}
+.ds-card.full .ds-team .emblem{width:17px;height:17px}
+.ds-card.full .ds-team-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ds-card.full .ds-lv{position:static;left:auto;bottom:auto;transform:none;flex:0 0 auto;padding:2px 9px;border-radius:8px;font-size:12.5px;font-weight:900;letter-spacing:.03em;line-height:1.35;background:linear-gradient(180deg,rgba(20,44,80,.92),rgba(4,12,26,.95));border:1px solid rgba(255,214,110,.55);color:var(--ds-gold-hi);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.ds-card.full .ds-stats{padding:10px 14px 12px;gap:6px}
+.ds-card.full .ds-stat{grid-template-columns:42px 1fr 54px 24px;gap:6px;align-items:center}
+.ds-card.full .ds-stat>span{font-size:15px;font-weight:800;line-height:1;letter-spacing:.01em;color:#EFF4FF;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 1px rgba(0,0,0,.9);white-space:nowrap}
+.ds-card.full .ds-stat b{display:inline-flex;align-items:center;justify-content:center;height:28px;padding:0 4px;border-radius:8px;background:rgba(3,9,20,.8);border:1.5px solid rgba(255,255,255,.24);font-size:22px;font-weight:900;line-height:1;letter-spacing:-.01em;color:#FFFFFF;text-align:center;text-shadow:0 2px 4px rgba(0,0,0,.95);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 3px rgba(0,0,0,.5);font-variant-numeric:tabular-nums}
+.ds-card.full .ds-bar{position:relative;height:13px;border-radius:99px;background:rgba(2,8,18,.84);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 2px rgba(0,0,0,.85);overflow:hidden}
+.ds-card.full .ds-bar i{height:100%;border-radius:99px;background:linear-gradient(90deg,#7DD3FC,#FFC94A);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 1px rgba(0,0,0,.35)}
+.ds-card.full .ds-stat em.ds-tg,.ds-card.md .ds-stat em.ds-tg{display:inline-flex;align-items:center;justify-content:center;font-style:italic;font-weight:900;line-height:1;border:1px solid currentColor;background:rgba(0,0,0,.6);text-shadow:0 1px 2px rgba(0,0,0,.9)}
+.ds-card.full .ds-stat em.ds-tg{width:24px;height:24px;border-radius:7px;font-size:16px;letter-spacing:.02em}
+.ds-card.full .ds-stat.t-s em.ds-tg{color:#FFE066;background:rgba(255,158,27,.2);box-shadow:0 0 8px rgba(255,158,27,.45)}
+.ds-card.full .ds-stat.t-a em.ds-tg{color:#7DF9FF;background:rgba(34,211,238,.15);box-shadow:0 0 8px rgba(34,211,238,.35)}
+.ds-card.full .ds-stat.t-b em.ds-tg{color:#86EFAC;background:rgba(52,211,153,.15)}
+.ds-card.full .ds-stat.t-c em.ds-tg{color:#CBD5E1;background:rgba(148,163,184,.15)}
+.ds-card.full .ds-stat.t-s .ds-bar i,.ds-card.md .ds-stat.t-s .ds-bar i{background:var(--st-s-bg)}
+.ds-card.full .ds-stat.t-a .ds-bar i,.ds-card.md .ds-stat.t-a .ds-bar i{background:var(--st-a-bg)}
+.ds-card.full .ds-stat.t-b .ds-bar i,.ds-card.md .ds-stat.t-b .ds-bar i{background:var(--st-b-bg)}
+.ds-card.full .ds-stat.t-c .ds-bar i,.ds-card.md .ds-stat.t-c .ds-bar i{background:var(--st-c-bg)}
+.ds-card.full .ds-bar::after,.ds-card.md .ds-bar::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(90deg,transparent calc(50% - 1px),rgba(255,255,255,.26) calc(50% - 1px),rgba(255,255,255,.26) calc(50% + 1px),transparent calc(50% + 1px)),
+             linear-gradient(90deg,transparent calc(70% - 1px),rgba(255,255,255,.26) calc(70% - 1px),rgba(255,255,255,.26) calc(70% + 1px),transparent calc(70% + 1px)),
+             linear-gradient(90deg,transparent calc(90% - 1px),rgba(255,255,255,.26) calc(90% - 1px),rgba(255,255,255,.26) calc(90% + 1px),transparent calc(90% + 1px))}
+/* ---- md card 176x300 (뽑기 등급 비교) ---- */
+.ds-card.md .ds-head{padding:6px 8px 0}
+.ds-card.md .ds-grade{height:24px;padding:0 8px;border-radius:7px;font-size:14px}
+.ds-card.md .ds-ovr{font-size:30px;line-height:.9;letter-spacing:-.01em}
+.ds-card.md .ds-pos{margin-top:2px;font-size:11.5px}
+.ds-card.md .ds-art{height:auto;flex:1 1 auto;min-height:70px;margin:2px 7px 0;border-radius:9px}
+.ds-card.md .ds-name{padding:5px 9px 0;font-size:16.5px}
+.ds-card.md .ds-team{gap:4px;padding:1px 9px 0;font-size:10.5px;font-weight:700}
+.ds-card.md .ds-team .emblem{width:13px;height:13px}
+.ds-card.md .ds-team-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ds-card.md .ds-lv{position:static;left:auto;bottom:auto;transform:none;flex:0 0 auto;padding:1px 5px;border-radius:5px;font-size:9.5px;font-weight:900;line-height:1.35;letter-spacing:.02em;background:linear-gradient(180deg,rgba(20,44,80,.92),rgba(4,12,26,.95));border:1px solid rgba(255,214,110,.55);color:var(--ds-gold-hi)}
+.ds-card.md .ds-stats{padding:5px 9px 9px;gap:3px}
+.ds-card.md .ds-stat{grid-template-columns:24px 1fr 31px 15px;gap:4px;align-items:center}
+.ds-card.md .ds-stat>span{font-size:11px;font-weight:800;line-height:1;color:#EFF4FF;text-shadow:0 1px 2px rgba(0,0,0,.95);white-space:nowrap}
+.ds-card.md .ds-stat b{display:inline-flex;align-items:center;justify-content:center;height:18px;padding:0 2px;border-radius:5px;background:rgba(3,9,20,.8);border:1px solid rgba(255,255,255,.24);font-size:14px;font-weight:900;line-height:1;letter-spacing:-.01em;color:#FFFFFF;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.95);font-variant-numeric:tabular-nums}
+.ds-card.md .ds-bar{position:relative;height:7px;border-radius:99px;background:rgba(2,8,18,.84);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 2px rgba(0,0,0,.85);overflow:hidden}
+.ds-card.md .ds-bar i{height:100%;border-radius:99px;background:linear-gradient(90deg,#7DD3FC,#FFC94A);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.ds-card.md .ds-stat em.ds-tg{width:15px;height:16px;border-radius:4px;font-size:10.5px}
+.ds-card.md .ds-stat.t-s em.ds-tg{color:#FFE066;background:rgba(255,158,27,.2)}
+.ds-card.md .ds-stat.t-a em.ds-tg{color:#7DF9FF;background:rgba(34,211,238,.15)}
+.ds-card.md .ds-stat.t-b em.ds-tg{color:#86EFAC;background:rgba(52,211,153,.15)}
+.ds-card.md .ds-stat.t-c em.ds-tg{color:#CBD5E1;background:rgba(148,163,184,.15)}
+/* ---- single pull result / detail modal fit for 320x448 ---- */
+.result-grid.one{min-height:448px}
+.detail-box{width:700px}
 </style></head><body>
 <div id="stage">
 <svg id="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -1148,7 +1209,7 @@ table.rank-table tr.me td:first-child{box-shadow:inset 4px 0 0 var(--ds-gold)}
 <div id="titleScreen">
   <div class="title-bg bg-title"></div>
   <div class="title-shade"></div>
-  <div class="title-ver">v1.1.0</div>
+  <div class="title-ver">v1.1.1</div>
   <div class="title-lock">
     <div class="title-emblem">
       <svg viewBox="0 0 120 132" aria-hidden="true">
