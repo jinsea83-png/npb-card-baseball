@@ -21,7 +21,10 @@ function normalizeState(s){
  s.coins=Number(s.coins)||0; s.gems=Number(s.gems)||0; s.pity=Number(s.pity)||0;
  if(typeof s.adCount!=="number")s.adCount=0;
  if(typeof s.starterUsed!=="boolean")s.starterUsed=false;
- if(!s.settings)s.settings={bgm:false,sfx:false};
+ if(!s.settings||typeof s.settings!=="object")s.settings={};
+ if(typeof s.settings.sfx!=="boolean")s.settings.sfx=false;
+ if(!s.settings.bgmSet){s.settings.bgm=true;s.settings.bgmSet=false}
+ else if(typeof s.settings.bgm!=="boolean")s.settings.bgm=true;
  if(s.adDate!==dayKey()){s.adDate=dayKey();s.adCount=0}
  return s;
 }
@@ -32,7 +35,7 @@ function starter(){const ids=Object.keys(PLAYERS),cards={};
  ids.filter(id=>PLAYERS[id].pos!=="P"&&!cards[id]).slice(0,3).forEach(id=>cards[id]={n:1,lv:0});
  const table={};TEAMS.forEach(t=>table[t.id]={w:0,l:0,d:0});
  const st={coins:5000,gems:600,cards,deck:{},season:{game:1,w:0,l:0,d:0,table},stats:{},pity:0,
-  adDate:dayKey(),adCount:0,starterUsed:false,settings:{bgm:false,sfx:false}};
+  adDate:dayKey(),adCount:0,starterUsed:false,settings:{bgm:true,sfx:false,bgmSet:false}};
  return normalizeState(st);
 }
 function send(res,code,obj){res.writeHead(code,{"Content-Type":"application/json; charset=utf-8","Access-Control-Allow-Origin":"*",
@@ -44,12 +47,14 @@ function issueToken(name){const t=crypto.randomBytes(32).toString("hex");
 const server=http.createServer((req,res)=>{
  if(req.method==="OPTIONS")return send(res,200,{});
  const url=new URL(req.url,"http://x");
- if(!url.pathname.startsWith("/api/")){ // 정적 파일
-  const file=url.pathname==="/"?"index.html":url.pathname.slice(1);
-  const fp=path.join(__dirname,"public",path.basename(file));
-  if(fs.existsSync(fp)){const ext=path.extname(fp).toLowerCase();
-   const mime={".js":"text/javascript; charset=utf-8",".html":"text/html; charset=utf-8",".webmanifest":"application/manifest+json; charset=utf-8",".png":"image/png"}[ext]||"application/octet-stream";
-   res.writeHead(200,{"Content-Type":mime});
+ if(!url.pathname.startsWith("/api/")){ // 정적 파일 (public/ 하위 폴더 포함: bgm/*.mp3 등)
+  const pubRoot=path.join(__dirname,"public");
+  let rel="";try{rel=decodeURIComponent(url.pathname==="/"?"index.html":url.pathname.slice(1))}catch(e){}
+  const fp=path.normalize(path.join(pubRoot,rel));
+  if(fp.startsWith(pubRoot+path.sep)&&fs.existsSync(fp)&&fs.statSync(fp).isFile()){
+   const ext=path.extname(fp).toLowerCase();
+   const mime={".js":"text/javascript; charset=utf-8",".html":"text/html; charset=utf-8",".webmanifest":"application/manifest+json; charset=utf-8",".png":"image/png",".mp3":"audio/mpeg",".webp":"image/webp"}[ext]||"application/octet-stream";
+   res.writeHead(200,{"Content-Type":mime,"Cache-Control":"public, max-age=3600"});
    return res.end(fs.readFileSync(fp))}
   res.writeHead(404);return res.end("not found")}
  let body="";req.on("data",c=>body+=c);req.on("end",()=>{

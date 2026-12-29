@@ -20,6 +20,13 @@ public class MainActivity extends BridgeActivity {
             + "window.dispatchEvent(new Event('stadium-pause-audio'));"
         + "}catch(e){}})();";
 
+    /**
+     * Tells the web app the activity is back in the foreground so it can resume BGM
+     * only when the user has BGM enabled and the page is still visible.
+     */
+    private static final String RESUME_AUDIO_JS =
+        "(function(){try{window.dispatchEvent(new Event('stadium-resume-audio'));}catch(e){}})();";
+
     private void pauseWebAudio() {
         try {
             if (getBridge() == null) return;
@@ -27,6 +34,16 @@ public class MainActivity extends BridgeActivity {
             if (webView != null) webView.evaluateJavascript(PAUSE_AUDIO_JS, null);
         } catch (Exception ignored) {
             // Never let an audio pause hook break the activity lifecycle.
+        }
+    }
+
+    private void resumeWebAudio() {
+        try {
+            if (getBridge() == null) return;
+            WebView webView = getBridge().getWebView();
+            if (webView != null) webView.evaluateJavascript(RESUME_AUDIO_JS, null);
+        } catch (Exception ignored) {
+            // Never let an audio resume hook break the activity lifecycle.
         }
     }
 
@@ -40,5 +57,11 @@ public class MainActivity extends BridgeActivity {
     public void onStop() {
         pauseWebAudio();
         super.onStop();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        resumeWebAudio();
     }
 }

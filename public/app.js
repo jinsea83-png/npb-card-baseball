@@ -18,7 +18,7 @@ let token=localStorage.getItem("bb_token")||"", userName=localStorage.getItem("b
 let serverOk=false, tab="home", hubFocus="season", hubSeasonTab="rank", match=null, selSlot=null;
 let fastSim=false, titleEntered=false, modalOpen=false, toastTimer=null, adRingTimer=null, revealTimer=null;
 let resultReturn=null, resultState=null, settingsView="main", drawing=false;
-let bgm=null, bgmWanted=false;
+let bgmEl=null, bgmKey=null, bgmFade=null, bgmSwitchSeq=0, bgmUnlocked=false, bgmLifePaused=(typeof document!=="undefined"&&document.hidden);
 
 /* ===== state ===== */
 function todayKey(){return new Date(Date.now()+9*3600*1000).toISOString().slice(0,10)}
@@ -28,14 +28,18 @@ function starter(){const ids=Object.keys(PLAYERS);const cards={};
   ids.filter(id=>PLAYERS[id].pos!=="P"&&!cards[id]).sort(()=>Math.random()-.5).slice(0,3).forEach(id=>cards[id]={n:1,lv:0});
   const table={};TEAMS.forEach(t=>table[t.id]={w:0,l:0,d:0});
   return {coins:5000,gems:600,cards,deck:{},season:{game:1,w:0,l:0,d:0,table},stats:{},pity:0,
-    adDate:todayKey(),adCount:0,starterUsed:false,settings:{bgm:false,sfx:false}}}
+    adDate:todayKey(),adCount:0,starterUsed:false,settings:{bgm:true,sfx:false,bgmSet:false}}}
 function normalize(st){
   if(!st||typeof st!=="object"||!st.season||!st.cards) st=starter();
   if(!st.stats)st.stats={}; if(!st.deck)st.deck={};
   st.coins=Number(st.coins)||0; st.gems=Number(st.gems)||0; st.pity=Number(st.pity)||0;
   if(typeof st.adCount!=="number")st.adCount=0;
   if(typeof st.starterUsed!=="boolean")st.starterUsed=false;
-  if(!st.settings)st.settings={bgm:false,sfx:false};
+  if(!st.settings||typeof st.settings!=="object")st.settings={};
+  if(typeof st.settings.sfx!=="boolean")st.settings.sfx=false;
+  /* BGM은 기본 켜짐. 사용자가 설정에서 직접 끈 적(bgmSet)이 있을 때만 저장값을 따른다. */
+  if(!st.settings.bgmSet){st.settings.bgm=true;st.settings.bgmSet=false}
+  else if(typeof st.settings.bgm!=="boolean")st.settings.bgm=true;
   if(st.adDate!==todayKey()){st.adDate=todayKey();st.adCount=0}
   return st;
 }
@@ -117,15 +121,16 @@ function renderHead(){const gem=$("#hudGems"),coin=$("#hudCoins");if(gem)gem.tex
   if(tab==="home"){left.innerHTML=profileHTML()}
   else{left.innerHTML=`<button class="ds-iconbtn" onclick="onBack()" aria-label="뒤로 가기">${ic("back")}</button><div class="ds-hud-title">${SCREEN_TITLE[tab]||""}</div>`}}
 function pulseChip(kind){const el=document.querySelector(kind==="coin"?".ds-chip.coin":".ds-chip.gem");if(!el)return;el.classList.remove("pulse");void el.offsetWidth;el.classList.add("pulse");setTimeout(()=>el.classList.remove("pulse"),400)}
-function go(t){pauseBgm();
+function go(t){
   if(t==="season"||t==="shop"||t==="ad"){hubFocus=t;tab="hub"}else{tab=t}
   closeModal();render()}
 function render(){renderHead();
   const root=$("#appRoot");root.dataset.tab=tab;root.dataset.bg=(tab==="game")?"match":"lobby";
   const app=$("#app");
   if(tab==="home")vHome();else if(tab==="gacha")vGacha();else if(tab==="deck")vDeck();else if(tab==="game")vGame();else if(tab==="hub")vHub();
-  app.scrollTop=0}
-function onBack(){pauseBgm();
+  app.scrollTop=0;
+  syncBgm()}
+function onBack(){
   if(modalOpen){closeModal();return}
   if(tab!=="home"){go("home");return}
   openExitConfirm()}
@@ -133,20 +138,83 @@ function openExitConfirm(){openModal(`<button class="modal-close" onclick="close
   <div class="modal-title center">게임을 종료할까요?</div>
   <div class="info-text" style="text-align:center">타이틀 화면으로 돌아갑니다. 진행 상황은 이 기기에 자동 저장돼요.</div>
   <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">취소</button><button class="ds-btn ds-btn-gold" onclick="exitToTitle()">종료</button></div>`,{boxCls:"confirm-box"})}
-function exitToTitle(){pauseBgm();closeModal();titleEntered=false;$("#titleScreen").classList.remove("hidden");toast("타이틀로 돌아왔어요")}
-function enterGame(){pauseBgm();titleEntered=true;$("#titleScreen").classList.add("hidden");tab="home";render()}
+function exitToTitle(){closeModal();titleEntered=false;$("#titleScreen").classList.remove("hidden");syncBgm();toast("타이틀로 돌아왔어요")}
+function enterGame(){bgmUnlocked=true;if(typeof document!=="undefined"&&!document.hidden)bgmLifePaused=false;titleEntered=true;$("#titleScreen").classList.add("hidden");tab="home";render()}
 
 /* ===== title / loading ===== */
 let loadPct=0, loadDone=false;
 function setLoad(p){if(p>loadPct)loadPct=p;const bar=$("#loadBar"),txt=$("#loadTxt");if(!bar||!txt)return;
   bar.style.width=loadPct+"%";txt.textContent=loadPct>=100?"로딩 완료":"로딩 중 "+loadPct+"%";
   if(loadPct>=100&&!loadDone){loadDone=true;const b=$("#btnStart");if(b)b.disabled=false;$("#titleLoad").classList.add("done")}}
-function pauseBgm(){try{if(bgm&&!bgm.paused)bgm.pause()}catch(e){}}
-function bgmResume(){/* no BGM bundled; user-initiated only when audio exists */ if(!bgm)return;if(!bgmWanted)return;bgm.play().catch(()=>{})}
-document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseBgm()});
+/* ===== BGM: 실제 악기 연주 트랙 3곡 (HTMLAudioElement 재생, 합성음·비프음 없음) ===== */
+const BGM_BASE="bgm/";
+const BGM_TRACKS={home:{file:"home.mp3",vol:0.62},match:{file:"match.mp3",vol:0.60},gacha:{file:"gacha.mp3",vol:0.62}};
+function bgmEnabled(){return !!(S&&S.settings&&S.settings.bgm)}
+function bgmTrackForScreen(){
+  if(!titleEntered)return null;
+  if(tab==="game")return "match";
+  if(tab==="gacha")return "gacha";
+  if(tab==="hub")return (hubFocus==="shop"||hubFocus==="ad")?"home":"gacha";
+  return "home"; /* home · deck */
+}
+function bgmEnsureEl(){if(bgmEl)return bgmEl;
+  try{bgmEl=new Audio();bgmEl.loop=true;bgmEl.preload="auto";bgmEl.volume=0;bgmEl.addEventListener("error",()=>{});}catch(e){bgmEl=null}
+  return bgmEl}
+function bgmFadeTo(target,ms){const el=bgmEl;if(!el)return;if(bgmFade){clearInterval(bgmFade);bgmFade=null}
+  const from=el.volume||0,t0=Date.now();
+  if(ms<=0){try{el.volume=target}catch(e){}return}
+  bgmFade=setInterval(()=>{if(bgmEl!==el){clearInterval(bgmFade);bgmFade=null;return}
+    const p=Math.min(1,(Date.now()-t0)/ms);try{el.volume=Math.max(0,Math.min(1,from+(target-from)*p))}catch(e){}
+    if(p>=1){clearInterval(bgmFade);bgmFade=null}},30)}
+function bgmPlayKey(key){const el=bgmEnsureEl();if(!el||!BGM_TRACKS[key])return;
+  bgmSwitchSeq++;bgmKey=key;
+  try{el.src=BGM_BASE+BGM_TRACKS[key].file;el.volume=0;const pr=el.play();if(pr&&pr.catch)pr.catch(()=>{});}catch(e){}
+  bgmFadeTo(BGM_TRACKS[key].vol,650)}
+function bgmSwitchTo(key){const el=bgmEnsureEl();if(!el||!BGM_TRACKS[key])return;
+  const seq=++bgmSwitchSeq;
+  if(bgmKey&&!el.paused&&el.volume>0.02){
+    bgmFadeTo(0,200);
+    setTimeout(()=>{if(seq===bgmSwitchSeq)bgmPlayKey(key)},215);
+  }else bgmPlayKey(key)}
+function syncBgm(){
+  if(typeof document==="undefined")return;
+  const want=bgmTrackForScreen();
+  if(!bgmEnabled()||bgmLifePaused||document.hidden||!want){
+    bgmSwitchSeq++;
+    if(bgmFade){clearInterval(bgmFade);bgmFade=null}
+    if(bgmEl&&!bgmEl.paused){try{bgmEl.pause()}catch(e){}}
+    if(!want)bgmKey=null;
+    return;
+  }
+  if(!bgmUnlocked)return;
+  const el=bgmEnsureEl();if(!el)return;
+  if(bgmKey!==want){bgmSwitchTo(want);return}
+  if(el.paused){
+    try{const pr=el.play();if(pr&&pr.catch)pr.catch(()=>{});}catch(e){}
+    if(el.volume<BGM_TRACKS[want].vol-0.01)bgmFadeTo(BGM_TRACKS[want].vol,500);else{try{el.volume=BGM_TRACKS[want].vol}catch(e){}}
+  }
+}
+function pauseBgm(){ /* 백그라운드·포커스 이탈·하드웨어 백: 즉시 정지 */
+  bgmLifePaused=true;bgmSwitchSeq++;
+  if(bgmFade){clearInterval(bgmFade);bgmFade=null}
+  if(bgmEl){try{if(!bgmEl.paused)bgmEl.pause()}catch(e){}}
+}
+function resumeBgm(){ /* 포그라운드로 돌아왔을 때만, BGM이 켜져 있을 때만 재개 */
+  if(typeof document!=="undefined"&&document.hidden)return;
+  if(!bgmEnabled())return;
+  bgmLifePaused=false;
+  syncBgm();
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseBgm();else resumeBgm()});
 window.addEventListener("pagehide",pauseBgm);
+window.addEventListener("pageshow",resumeBgm);
 window.addEventListener("beforeunload",pauseBgm);
-window.addEventListener("blur",()=>{if(!modalOpen)pauseBgm()});
+window.addEventListener("blur",pauseBgm);
+window.addEventListener("focus",resumeBgm);
+window.addEventListener("stadium-pause-audio",pauseBgm);
+window.addEventListener("stadium-resume-audio",resumeBgm);
+function bgmUnlock(){bgmUnlocked=true;if(bgmLifePaused&&typeof document!=="undefined"&&!document.hidden)bgmLifePaused=false;syncBgm()}
+["pointerdown","touchstart","mousedown","keydown"].forEach(ev=>window.addEventListener(ev,bgmUnlock,{capture:true,passive:true}));
 document.addEventListener("gesturestart",e=>e.preventDefault());
 document.addEventListener("gesturechange",e=>e.preventDefault());
 document.addEventListener("dblclick",e=>e.preventDefault());
@@ -155,6 +223,7 @@ window.addEventListener("popstate",()=>{onBack()});
 try{if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App){
   Capacitor.Plugins.App.addListener("backButton",()=>onBack());
   Capacitor.Plugins.App.addListener("pause",()=>pauseBgm());
+  Capacitor.Plugins.App.addListener("resume",()=>resumeBgm());
 }}catch(e){}
 async function checkServer(){
   if(!API){serverOk=false;return}
@@ -198,12 +267,12 @@ function vHome(){
         <div class="banner-dots"><i class="on"></i><i></i><i></i></div>
       </div>
       <div class="home-tiles">
-        <button class="ds-menu-tile primary" onclick="go('game')"><span class="tile-ic ic-badge">${icGen("g-game")}</span><span class="tile-label">경기</span></button>
-        <button class="ds-menu-tile" style="--tile-c:var(--ds-cyan)" onclick="go('gacha')"><span class="tile-ic ic-badge">${icGen("g-gacha")}</span><span class="tile-label">뽑기</span></button>
-        <button class="ds-menu-tile" style="--tile-c:var(--ds-cyan)" onclick="go('deck')"><span class="tile-ic ic-badge">${icGen("g-deck")}</span><span class="tile-label">덱</span></button>
-        <button class="ds-menu-tile" style="--tile-c:var(--ds-gold)" onclick="go('season')"><span class="tile-ic ic-badge">${icGen("g-season")}</span><span class="tile-label">시즌</span></button>
-        <button class="ds-menu-tile" style="--tile-c:var(--ds-green)" onclick="go('shop')"><span class="tile-ic ic-badge">${icGen("g-shop")}</span><span class="tile-label">상점</span></button>
-        <button class="ds-menu-tile" style="--tile-c:var(--ds-red)" onclick="go('ad')"><span class="tile-ic ic-badge">${icGen("g-ad")}</span><span class="tile-label">광고보상</span></button>
+        <button class="ds-menu-tile primary" onclick="go('game')"><span class="tile-art t-game" aria-hidden="true"></span><span class="tile-label">경기</span></button>
+        <button class="ds-menu-tile" style="--tile-c:var(--ds-cyan)" onclick="go('gacha')"><span class="tile-art t-gacha" aria-hidden="true"></span><span class="tile-label">뽑기</span></button>
+        <button class="ds-menu-tile" style="--tile-c:var(--ds-cyan)" onclick="go('deck')"><span class="tile-art t-deck" aria-hidden="true"></span><span class="tile-label">덱</span></button>
+        <button class="ds-menu-tile" style="--tile-c:var(--ds-gold)" onclick="go('season')"><span class="tile-art t-season" aria-hidden="true"></span><span class="tile-label">시즌</span></button>
+        <button class="ds-menu-tile" style="--tile-c:var(--ds-green)" onclick="go('shop')"><span class="tile-art t-shop" aria-hidden="true"></span><span class="tile-label">상점</span></button>
+        <button class="ds-menu-tile" style="--tile-c:var(--ds-red)" onclick="go('ad')"><span class="tile-art t-ad" aria-hidden="true"></span><span class="tile-label">광고보상</span></button>
       </div>
     </div>
     <div class="home-right">
@@ -779,13 +848,21 @@ async function grantAd(){
 
 /* ===== SETTINGS / ACCOUNT ===== */
 function openSettings(){settingsView="main";renderSettings()}
-function soundNotice(kind){toast(`${kind}은 아직 준비 중이에요 (미탑재 · 기본 꺼짐)`)}
+function soundNotice(kind){toast(`${kind}은 아직 준비 중이에요 (미탑재)`)}
+function toggleBgm(){
+  if(!S.settings)S.settings={bgm:true,sfx:false,bgmSet:false};
+  S.settings.bgmSet=true;S.settings.bgm=!S.settings.bgm;
+  save();
+  if(S.settings.bgm){bgmUnlocked=true;if(typeof document!=="undefined"&&!document.hidden)bgmLifePaused=false;syncBgm();toast("BGM을 켰어요")}
+  else{syncBgm();toast("BGM을 껐어요")}
+  renderSettings();
+}
 function renderSettings(){
   let body="";
   if(settingsView==="main"){
     body=`<div class="set-section">
       <div class="set-sec-title">사운드</div>
-      <div class="set-row"><div><div class="set-label">${ic("music")} BGM</div><div class="set-sub">미탑재 · 기본 꺼짐 (준비 중)</div></div><button class="ds-switch" role="switch" aria-checked="false" aria-label="BGM" onclick="soundNotice('BGM')"></button></div>
+      <div class="set-row"><div><div class="set-label">${ic("music")} BGM</div><div class="set-sub">${S.settings.bgm?"켜짐 · 화면별 실제 악기 연주곡":"꺼짐 · 직접 꺼 둠"}</div></div><button class="ds-switch${S.settings.bgm?" on":""}" role="switch" aria-checked="${S.settings.bgm?"true":"false"}" aria-label="BGM" onclick="toggleBgm()"></button></div>
       <div class="set-row"><div><div class="set-label">${ic("sound")} 효과음</div><div class="set-sub">미탑재 · 기본 꺼짐 (준비 중)</div></div><button class="ds-switch" role="switch" aria-checked="false" aria-label="효과음" onclick="soundNotice('효과음')"></button></div>
     </div>
     <div class="set-section">
@@ -795,7 +872,7 @@ function renderSettings(){
     <div class="set-section">
       <div class="set-row"><button class="ds-btn ds-btn-ghost set-btn" style="flex:1" onclick="settingsView='support';renderSettings()">${ic("info")} 고객지원</button><button class="ds-btn ds-btn-ghost set-btn" style="flex:1" onclick="settingsView='terms';renderSettings()">${ic("shield")} 약관·개인정보</button></div>
     </div>
-    <div class="ver-line">스타디움 나이트 카드 베이스볼 v1.0.0</div>`;
+    <div class="ver-line">스타디움 나이트 카드 베이스볼 v1.0.1</div>`;
   }else if(settingsView==="account"){
     body=`<button class="link-btn" style="margin-bottom:8px" onclick="settingsView='main';renderSettings()">${ic("back")} 설정으로</button>
       ${userName?`<div class="acct-logged"><div><div class="acct-name">${esc(userName)}</div><div class="sub">${serverOk?"서버에 저장 중":"서버 연결 안 됨"}</div></div><button class="ds-btn ds-btn-danger set-btn" onclick="logout()">${ic("logout")} 로그아웃</button></div>`:
@@ -840,5 +917,7 @@ function logout(){token="";userName="";localStorage.removeItem("bb_token");local
 
 /* ===== expose for QA ===== */
 if(typeof window!=="undefined"){window.BB={get S(){return S},get token(){return token},get serverOk(){return serverOk},get tab(){return tab},get match(){return match},get selSlot(){return selSlot},
+  get bgmStatus(){return {enabled:bgmEnabled(),track:bgmKey,want:bgmTrackForScreen(),paused:bgmEl?bgmEl.paused:true,volume:bgmEl?bgmEl.volume:0,time:bgmEl?bgmEl.currentTime:0,unlocked:bgmUnlocked,lifePaused:bgmLifePaused}},
+  pauseBgm,resumeBgm,syncBgm,toggleBgm,
   newMatch,simAll,go,render,draw,showResultModal,openOdds,openSettings,openLineScore,watchAd,autoDeck,TEAMS,PLAYERS,ODDS,enterGame,onBack,setState:function(x){S=normalize(x);save();render()}}}
 if(document.getElementById("app")){boot()}
