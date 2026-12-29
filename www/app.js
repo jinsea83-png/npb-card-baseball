@@ -12,23 +12,34 @@ const PRODUCTS=[
   {id:"gems_760",name:"보석 760개",price:11000,gems:760,icon:"gem"},
   {id:"starter",name:"스타터 패키지",price:3300,gems:600,coins:10000,icon:"chest",limit:true}
 ];
-const SCREEN_TITLE={gacha:"카드 뽑기",deck:"덱 / 라인업",game:"경기",hub:"시즌 · 상점"};
+const SCREEN_TITLE={gacha:"카드 뽑기",deck:"덱 / 라인업",game:"경기",hub:"시즌 · 상점",pvp:"대전 (PvP)",ranking:"랭킹"};
 
 let token=localStorage.getItem("bb_token")||"", userName=localStorage.getItem("bb_user")||"";
 let serverOk=false, tab="home", hubFocus="season", hubSeasonTab="rank", match=null, selSlot=null;
 let fastSim=false, titleEntered=false, modalOpen=false, toastTimer=null, adRingTimer=null, revealTimer=null;
 let resultReturn=null, resultState=null, settingsView="main", drawing=false;
+let rankingTab="all", missionTab="d", mailView=null, pvpOpps=null, pvpExclude=[];
 let bgmEl=null, bgmKey=null, bgmFade=null, bgmSwitchSeq=0, bgmUnlocked=false, bgmLifePaused=(typeof document!=="undefined"&&document.hidden);
 
 /* ===== state ===== */
 function todayKey(){return new Date(Date.now()+9*3600*1000).toISOString().slice(0,10)}
+function weekKeyOf(){const t=new Date(Date.now()+9*3600*1000);const day=(t.getUTCDay()+6)%7;const thu=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate()-day+3));const yr=thu.getUTCFullYear();const wk=Math.floor((thu-Date.UTC(yr,0,4))/86400000/7)+1;return yr+"-W"+String(wk).padStart(2,"0")}
+function defPvp(){return {rp:1000,w:0,l:0,d:0,streak:0,bestStreak:0,day:todayKey(),dailyCount:0,weekKey:weekKeyOf(),weekRp:1000,weekW:0,weekL:0,claimed:{}}}
+function defAtt(){return {lastKey:"",day:0,total:0}}
+function defMissions(){return {day:todayKey(),week:weekKeyOf(),d:{},w:{},cd:[],cw:[]}}
+function defMailbox(){const d=todayKey();return [
+  {id:"m_welcome",tag:"시스템",title:"v1.1 업데이트 기념 보상",body:"스타디움 나이트 카드 베이스볼 v1.1 업데이트를 기념해 보석 100개와 코인 3,000을 드려요.\n\n새로 열린 대전(PvP) 랭킹전과 주간/전체 랭킹, 7일 출석, 일일·주간 미션을 함께 즐겨 주세요!",coins:3000,gems:100,read:false,claimed:false,date:d},
+  {id:"m_season",tag:"시즌",title:"시즌 1 개막 지원금",body:"새 시즌 개막을 축하해 코인 2,000을 지원해 드려요.",coins:2000,gems:0,read:false,claimed:false,date:d},
+  {id:"m_pvp",tag:"안내",title:"대전(PvP) 랭킹전 오픈 안내",body:"가상의 매니저 32명과 겨루는 연습용 대전 랭킹전이 열렸어요.\n\n· 상대 매니저의 실제 라인업과 9이닝 경기를 치러요.\n· 승리하면 RP가 오르고, 패배하면 RP가 내려가요.\n· 주간 랭킹은 매주 월요일, 전체 랭킹은 누적 RP 기준이에요.\n· RP가 티어 기준에 도달하면 티어 보상을 받을 수 있어요.",coins:0,gems:0,read:false,claimed:false,date:d}
+]}
 function starter(){const ids=Object.keys(PLAYERS);const cards={};
   SLOT_ORDER.forEach(s=>{const pool=ids.filter(id=>PLAYERS[id].pos===s);const id=pool[Math.floor(Math.random()*pool.length)];cards[id]={n:1,lv:0}});
   ids.filter(id=>PLAYERS[id].pos==="P"&&!cards[id]).sort(()=>Math.random()-.5).slice(0,4).forEach(id=>cards[id]={n:1,lv:0});
   ids.filter(id=>PLAYERS[id].pos!=="P"&&!cards[id]).sort(()=>Math.random()-.5).slice(0,3).forEach(id=>cards[id]={n:1,lv:0});
   const table={};TEAMS.forEach(t=>table[t.id]={w:0,l:0,d:0});
   return {coins:5000,gems:600,cards,deck:{},season:{game:1,w:0,l:0,d:0,table},stats:{},pity:0,
-    adDate:todayKey(),adCount:0,starterUsed:false,settings:{bgm:true,sfx:false,bgmSet:false}}}
+    adDate:todayKey(),adCount:0,starterUsed:false,settings:{bgm:true,sfx:false,bgmSet:false,speed:"normal"},
+    pvp:defPvp(),att:defAtt(),missions:defMissions(),mailbox:defMailbox()}}
 function normalize(st){
   if(!st||typeof st!=="object"||!st.season||!st.cards) st=starter();
   if(!st.stats)st.stats={}; if(!st.deck)st.deck={};
@@ -41,6 +52,26 @@ function normalize(st){
   if(!st.settings.bgmSet){st.settings.bgm=true;st.settings.bgmSet=false}
   else if(typeof st.settings.bgm!=="boolean")st.settings.bgm=true;
   if(st.adDate!==todayKey()){st.adDate=todayKey();st.adCount=0}
+  if(typeof st.settings.speed!=="string")st.settings.speed="normal";
+  /* v1.1.0: PvP / 출석 / 미션 / 우편함 상태 마이그레이션 */
+  if(!st.pvp||typeof st.pvp!=="object")st.pvp=defPvp();
+  const pv=st.pvp;
+  pv.rp=Number(pv.rp)||0;pv.w=Number(pv.w)||0;pv.l=Number(pv.l)||0;pv.d=Number(pv.d)||0;
+  pv.streak=Number(pv.streak)||0;pv.bestStreak=Number(pv.bestStreak)||0;pv.dailyCount=Number(pv.dailyCount)||0;
+  pv.weekRp=Number(pv.weekRp)||0;pv.weekW=Number(pv.weekW)||0;pv.weekL=Number(pv.weekL)||0;
+  if(!pv.claimed||typeof pv.claimed!=="object")pv.claimed={};
+  if(pv.day!==todayKey()){pv.day=todayKey();pv.dailyCount=0}
+  if(pv.weekKey!==weekKeyOf()){pv.weekKey=weekKeyOf();pv.weekRp=1000;pv.weekW=0;pv.weekL=0}
+  if(!st.att||typeof st.att!=="object")st.att=defAtt();
+  st.att.day=Number(st.att.day)||0;st.att.total=Number(st.att.total)||0;if(typeof st.att.lastKey!=="string")st.att.lastKey="";
+  if(!st.missions||typeof st.missions!=="object")st.missions=defMissions();
+  const ms=st.missions;
+  if(!ms.d||typeof ms.d!=="object")ms.d={};if(!ms.w||typeof ms.w!=="object")ms.w={};
+  if(!Array.isArray(ms.cd))ms.cd=[];if(!Array.isArray(ms.cw))ms.cw=[];
+  if(ms.day!==todayKey()){ms.day=todayKey();ms.d={};ms.cd=[]}
+  if(ms.week!==weekKeyOf()){ms.week=weekKeyOf();ms.w={};ms.cw=[]}
+  if(!Array.isArray(st.mailbox)||!st.mailbox.length)st.mailbox=defMailbox();
+  st.mailbox=st.mailbox.filter(m=>m&&typeof m==="object").map(m=>({id:String(m.id||("m"+Math.random().toString(36).slice(2))),tag:m.tag||"시스템",title:m.title||"우편",body:m.body||"",coins:Number(m.coins)||0,gems:Number(m.gems)||0,read:!!m.read,claimed:!!m.claimed,date:m.date||todayKey()}));
   return st;
 }
 let S; try{S=normalize(JSON.parse(localStorage.getItem("bb_state"))||null)}catch(e){S=normalize(null)}
@@ -119,15 +150,19 @@ function profileHTML(){const name=userName?esc(userName):"게스트";
 function renderHead(){const gem=$("#hudGems"),coin=$("#hudCoins");if(gem)gem.textContent=Number(S.gems||0).toLocaleString();if(coin)coin.textContent=Number(S.coins||0).toLocaleString();
   const left=$("#hudLeft");if(!left)return;
   if(tab==="home"){left.innerHTML=profileHTML()}
-  else{left.innerHTML=`<button class="ds-iconbtn" onclick="onBack()" aria-label="뒤로 가기">${ic("back")}</button><div class="ds-hud-title">${SCREEN_TITLE[tab]||""}</div>`}}
+  else{left.innerHTML=`<button class="ds-iconbtn" onclick="onBack()" aria-label="뒤로 가기">${ic("back")}</button><div class="ds-hud-title">${SCREEN_TITLE[tab]||""}</div>`}
+  renderQuickDots()}
 function pulseChip(kind){const el=document.querySelector(kind==="coin"?".ds-chip.coin":".ds-chip.gem");if(!el)return;el.classList.remove("pulse");void el.offsetWidth;el.classList.add("pulse");setTimeout(()=>el.classList.remove("pulse"),400)}
 function go(t){
   if(t==="season"||t==="shop"||t==="ad"){hubFocus=t;tab="hub"}else{tab=t}
+  if(t==="pvp"&&!pvpOpps)pvpOpps=PVP.opponents(S,pvpExclude);
+  if(t==="game"&&(!match||match.over||match.isPvp))match=null;
   closeModal();render()}
-function render(){renderHead();
+function render(){rollTimers();renderHead();
+  document.body.classList.toggle("speed-fast",!!(S.settings&&S.settings.speed==="fast"));
   const root=$("#appRoot");root.dataset.tab=tab;root.dataset.bg=(tab==="game")?"match":"lobby";
   const app=$("#app");
-  if(tab==="home")vHome();else if(tab==="gacha")vGacha();else if(tab==="deck")vDeck();else if(tab==="game")vGame();else if(tab==="hub")vHub();
+  if(tab==="home")vHome();else if(tab==="gacha")vGacha();else if(tab==="deck")vDeck();else if(tab==="game")vGame();else if(tab==="hub")vHub();else if(tab==="pvp")vPvp();else if(tab==="ranking")vRanking();
   app.scrollTop=0;
   syncBgm()}
 function onBack(){
@@ -267,12 +302,14 @@ function vHome(){
         <div class="banner-dots"><i class="on"></i><i></i><i></i></div>
       </div>
       <div class="home-tiles">
-        <button class="ds-menu-tile primary" onclick="go('game')"><span class="tile-art t-game" aria-hidden="true"></span><span class="tile-label">경기</span></button>
-        <button class="ds-menu-tile" style="--tile-c:var(--ds-cyan)" onclick="go('gacha')"><span class="tile-art t-gacha" aria-hidden="true"></span><span class="tile-label">뽑기</span></button>
-        <button class="ds-menu-tile" style="--tile-c:var(--ds-cyan)" onclick="go('deck')"><span class="tile-art t-deck" aria-hidden="true"></span><span class="tile-label">덱</span></button>
-        <button class="ds-menu-tile" style="--tile-c:var(--ds-gold)" onclick="go('season')"><span class="tile-art t-season" aria-hidden="true"></span><span class="tile-label">시즌</span></button>
-        <button class="ds-menu-tile" style="--tile-c:var(--ds-green)" onclick="go('shop')"><span class="tile-art t-shop" aria-hidden="true"></span><span class="tile-label">상점</span></button>
-        <button class="ds-menu-tile" style="--tile-c:var(--ds-red)" onclick="go('ad')"><span class="tile-art t-ad" aria-hidden="true"></span><span class="tile-label">광고보상</span></button>
+        <button class="ds-menu-tile primary" aria-label="경기" onclick="go('game')"><span class="tile-art t-game" aria-hidden="true"></span></button>
+        <button class="ds-menu-tile" aria-label="대전" onclick="go('pvp')"><span class="tile-art t-pvp" aria-hidden="true"></span></button>
+        <button class="ds-menu-tile" aria-label="랭킹" onclick="go('ranking')"><span class="tile-art t-ranking" aria-hidden="true"></span></button>
+        <button class="ds-menu-tile" aria-label="덱" onclick="go('deck')"><span class="tile-art t-deck" aria-hidden="true"></span></button>
+        <button class="ds-menu-tile" aria-label="뽑기" onclick="go('gacha')"><span class="tile-art t-gacha" aria-hidden="true"></span></button>
+        <button class="ds-menu-tile" aria-label="시즌" onclick="go('season')"><span class="tile-art t-season" aria-hidden="true"></span></button>
+        <button class="ds-menu-tile" aria-label="상점" onclick="go('shop')"><span class="tile-art t-shop" aria-hidden="true"></span></button>
+        <button class="ds-menu-tile" aria-label="광고보상" onclick="go('ad')"><span class="tile-art t-ad" aria-hidden="true"></span></button>
       </div>
     </div>
     <div class="home-right">
@@ -284,6 +321,376 @@ function vHome(){
       </div>
     </div>
   </div>`}
+
+/* ===== v1.1.0 TIMERS / QUICK MENU DOTS / REWARD HELPERS ===== */
+function rollTimers(){const t=todayKey(),w=weekKeyOf();
+  if(S.pvp.day!==t){S.pvp.day=t;S.pvp.dailyCount=0}
+  if(S.pvp.weekKey!==w){S.pvp.weekKey=w;S.pvp.weekRp=1000;S.pvp.weekW=0;S.pvp.weekL=0}
+  if(S.missions.day!==t){S.missions.day=t;S.missions.d={};S.missions.cd=[]}
+  if(S.missions.week!==w){S.missions.week=w;S.missions.w={};S.missions.cw=[]}
+  if(S.adDate!==t){S.adDate=t;S.adCount=0}
+}
+function renderQuickDots(){
+  const set=(id,on)=>{const el=document.getElementById(id);if(el)el.classList.toggle("on",!!on)};
+  set("dotAtt",attClaimable());
+  set("dotMission",anyMissionClaimable());
+  set("dotMail",mailBadgeCount()>0);
+}
+function grantReward(coins,gems){if(coins)S.coins+=coins;if(gems)S.gems+=gems}
+function rewardChipsHTML(coins,gems){let h="";if(coins)h+=`<span class="reward-chip">${icGen("g-coin")} +${Number(coins).toLocaleString()}</span>`;if(gems)h+=`<span class="reward-chip gem">${icGen("g-gem")} +${Number(gems).toLocaleString()}</span>`;return h}
+
+/* ===== v1.1.0 ATTENDANCE (7일 출석 체크) ===== */
+const ATT_REWARDS=[{day:1,coins:500,gems:0},{day:2,coins:800,gems:0},{day:3,coins:0,gems:15},{day:4,coins:1200,gems:0},{day:5,coins:0,gems:25},{day:6,coins:2000,gems:0},{day:7,coins:3000,gems:60}];
+function attClaimable(){return S.att.lastKey!==todayKey()}
+function attNextDay(){return S.att.day>=7?1:S.att.day+1}
+function openAttendance(){renderAttendanceModal()}
+function renderAttendanceModal(){
+  const claim=attClaimable(), nd=attNextDay();
+  const cells=ATT_REWARDS.map(r=>{
+    const claimed=r.day<=S.att.day;
+    const isToday=claim?r.day===nd:r.day===S.att.day;
+    const cls=("att-day "+(claimed&&!isToday?"claimed ":"")+(isToday?"today":"")).trim();
+    return `<div class="${cls}" data-day="${r.day}">
+      <span class="ad-n">${r.day===7?"BIG DAY":"DAY "+r.day}</span>
+      <span class="ad-ic">${r.gems?`<span class="ic-gen g-gem"></span>`:`<span class="ic-gen g-coin"></span>`}</span>
+      <span class="ad-rw">${r.coins&&r.gems?`+${r.coins.toLocaleString()} / 보석 ${r.gems}`:(r.gems?`보석 +${r.gems}`:`코인 +${r.coins.toLocaleString()}`)}</span>
+    </div>`}).join("");
+  openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
+    <div class="modal-title">출석 체크 <span class="sub" style="margin-left:8px;font-weight:700">누적 ${S.att.total||0}일</span></div>
+    <div class="sub">매일 한 번 출석하고 7일 연속 보상을 받아요. 7일째에는 큰 보상이 준비되어 있어요.</div>
+    <div class="att-cal">${cells}</div>
+    <div class="att-foot"><div class="att-note">${claim?`오늘은 <b style="color:var(--ds-gold-hi)">DAY ${nd}</b> 보상을 받을 수 있어요.`:"오늘 출석 완료! 내일 다시 만나요."}</div>
+      ${claim?`<button class="ds-btn ds-btn-gold" id="attClaimBtn" onclick="claimAttendance()">오늘 출석하기 · DAY ${nd}</button>`:`<button class="ds-btn ds-btn-glass" disabled>오늘 출석 완료</button>`}</div>`,{boxCls:"att-box",kind:"attendance"});
+}
+function claimAttendance(){
+  if(!attClaimable()){toast("오늘은 이미 출석했어요");return}
+  const d=attNextDay(), rw=ATT_REWARDS[d-1];
+  S.att.day=d;S.att.lastKey=todayKey();S.att.total=(S.att.total||0)+1;
+  grantReward(rw.coins,rw.gems);save();
+  toast(`출석 DAY ${d} 보상: ${rw.coins?`코인 ${rw.coins.toLocaleString()}`:""}${rw.coins&&rw.gems?" + ":""}${rw.gems?`보석 ${rw.gems}`:""}`);
+  renderAttendanceModal();
+}
+
+/* ===== v1.1.0 MISSIONS (일일/주간 · 실제 플레이 카운트 연동) ===== */
+const DAILY_MISSIONS=[
+  {id:"d_match",title:"리그 경기 1회 진행",goal:1,counter:"match",coins:500,gems:0},
+  {id:"d_pvp",title:"대전(PvP) 1회 도전",goal:1,counter:"pvp",coins:800,gems:0},
+  {id:"d_pvpwin",title:"대전(PvP) 1승",goal:1,counter:"pvpWin",coins:0,gems:20},
+  {id:"d_gacha",title:"카드 뽑기 1회",goal:1,counter:"gacha",coins:600,gems:0},
+  {id:"d_enh",title:"선수 강화 1회",goal:1,counter:"enh",coins:0,gems:15}
+];
+const WEEKLY_MISSIONS=[
+  {id:"w_match",title:"리그 경기 5회 진행",goal:5,counter:"match",coins:0,gems:60},
+  {id:"w_pvp",title:"대전(PvP) 5회 도전",goal:5,counter:"pvp",coins:0,gems:80},
+  {id:"w_pvpwin",title:"대전(PvP) 3승",goal:3,counter:"pvpWin",coins:1500,gems:50},
+  {id:"w_gacha",title:"카드 뽑기 10회",goal:10,counter:"gacha",coins:3000,gems:0},
+  {id:"w_enh",title:"선수 강화 3회",goal:3,counter:"enh",coins:2500,gems:0}
+];
+function missionDefs(scope){return scope==="w"?WEEKLY_MISSIONS:DAILY_MISSIONS}
+function missionStore(scope){return scope==="w"?S.missions.w:S.missions.d}
+function missionClaimed(scope){return scope==="w"?S.missions.cw:S.missions.cd}
+function missionProgress(scope,def){return Math.min(def.goal,missionStore(scope)[def.counter]||0)}
+function missionClaimable(scope,def){return missionProgress(scope,def)>=def.goal&&missionClaimed(scope).indexOf(def.id)<0}
+function anyMissionClaimable(){return DAILY_MISSIONS.some(d=>missionClaimable("d",d))||WEEKLY_MISSIONS.some(d=>missionClaimable("w",d))}
+function missionCountClaimable(scope){return missionDefs(scope).filter(d=>missionClaimable(scope,d)).length}
+function bumpMission(kind,n){const v=n||1;S.missions.d[kind]=(S.missions.d[kind]||0)+v;S.missions.w[kind]=(S.missions.w[kind]||0)+v;renderQuickDots()}
+function openMissions(tab){if(tab)missionTab=tab;renderMissionsModal()}
+function renderMissionsModal(){
+  const scope=missionTab, defs=missionDefs(scope), claimed=missionClaimed(scope);
+  const done=defs.filter(d=>missionProgress(scope,d)>=d.goal).length;
+  const claimable=missionCountClaimable(scope), dc=missionCountClaimable("d"), wc=missionCountClaimable("w");
+  const rows=defs.map(d=>{
+    const p=missionProgress(scope,d), ok=p>=d.goal, isClaimed=claimed.indexOf(d.id)>=0;
+    return `<div class="ms-row ${ok?"done":""} ${isClaimed?"claimed":""}" data-mid="${d.id}">
+      <div class="ms-info"><div class="ms-title">${esc(d.title)}</div>
+        <div class="ms-prog"><div class="ds-progress"><i style="width:${Math.round(p/d.goal*100)}%"></i></div><span>${p}/${d.goal}</span></div></div>
+      <div class="ms-rw">${rewardChipsHTML(d.coins,d.gems)}</div>
+      ${isClaimed?'<button class="ds-btn ds-btn-ghost ms-claim" disabled>완료</button>':ok?`<button class="ds-btn ds-btn-gold ms-claim" onclick="claimMission('${scope}','${d.id}')">받기</button>`:'<button class="ds-btn ds-btn-ghost ms-claim" disabled>진행 중</button>'}
+    </div>`}).join("");
+  openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
+    <div class="modal-title">미션</div>
+    <div class="ms-tabs">
+      <button class="ms-tab ${scope==="d"?"on":""}" onclick="openMissions('d')">일일 미션${dc?` <b style="color:#EF4444">●</b>`:""}</button>
+      <button class="ms-tab ${scope==="w"?"on":""}" onclick="openMissions('w')">주간 미션${wc?` <b style="color:#EF4444">●</b>`:""}</button>
+    </div>
+    <div class="ms-top"><div class="ms-gauge"><div class="sub">${scope==="d"?"오늘 미션 달성도":"이번 주 미션 달성도"} · ${done}/${defs.length} 완료 · ${scope==="d"?"매일 0시":"매주 월요일"} 초기화</div><div class="ds-progress"><i style="width:${Math.round(done/defs.length*100)}%"></i></div></div>
+      <button class="ds-btn ${claimable?"ds-btn-gold":"ds-btn-ghost"}" id="msClaimAll" style="height:44px;font-size:15px" onclick="claimAllMissions('${scope}')" ${claimable?"":"disabled"}>모두 받기${claimable?` (${claimable})`:""}</button></div>
+    <div class="ms-list">${rows}</div>`,{boxCls:"mission-box",kind:"missions"});
+}
+function claimMission(scope,id){
+  const def=missionDefs(scope).find(x=>x.id===id);if(!def)return;
+  if(!missionClaimable(scope,def)){toast("아직 받을 수 없어요");return}
+  missionClaimed(scope).push(id);grantReward(def.coins,def.gems);save();
+  toast("미션 보상 수령 완료");renderMissionsModal();
+}
+function claimAllMissions(scope){
+  const list=missionDefs(scope).filter(d=>missionClaimable(scope,d));
+  if(!list.length){toast("받을 미션이 없어요");return}
+  let c=0,g=0;list.forEach(d=>{missionClaimed(scope).push(d.id);c+=d.coins;g+=d.gems});
+  grantReward(c,g);save();toast(`미션 ${list.length}개 보상 수령: 코인 ${c.toLocaleString()} · 보석 ${g}`);renderMissionsModal();
+}
+
+/* ===== v1.1.0 MAILBOX (시스템/시즌/티어 보상 · 일괄 수령 · 읽음 처리) ===== */
+function mailUnclaimed(){return S.mailbox.filter(m=>!m.claimed&&(m.coins||m.gems))}
+function mailUnread(){return S.mailbox.filter(m=>!m.read)}
+function mailBadgeCount(){return mailUnclaimed().length+mailUnread().length}
+function addMail(m){S.mailbox.unshift(Object.assign({id:"m"+Date.now()+Math.floor(Math.random()*999),tag:"시스템",title:"우편",body:"",coins:0,gems:0,read:false,claimed:false,date:todayKey()},m))}
+function openMailbox(){mailView=null;renderMailModal()}
+function renderMailModal(){
+  if(mailView){const mm=S.mailbox.find(x=>x.id===mailView);if(!mm)mailView=null;else return renderMailDetail(mm)}
+  const un=mailUnclaimed().length;
+  const list=S.mailbox.slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))).map(m=>{
+    const hasRw=!!(m.coins||m.gems);
+    const state=m.claimed?'<span class="mail-state ok">수령 완료</span>':(hasRw?'<span class="mail-state" style="color:var(--ds-gold-hi)">보상 있음</span>':'<span class="mail-state">'+(m.read?"읽음":"안 읽음")+'</span>');
+    return `<button class="mail-row ${m.read?"":"unread"}" data-mail="${m.id}" onclick="openMail('${m.id}')">
+      <span class="mail-ic">${ic("mail")}</span>
+      <span class="mail-info"><span class="mail-title">${esc(m.title)}</span>
+        <span class="mail-meta"><span class="mail-tag">${esc(m.tag||"시스템")}</span><span>${esc(m.date||"")}</span></span></span>
+      ${state}</button>`}).join("");
+  openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
+    <div class="mail-head"><div class="modal-title" style="margin:0;padding:0;border:none">우편함 <span class="sub" style="margin-left:8px;font-weight:700">${S.mailbox.length}통</span></div>
+      <button class="ds-btn ${un?"ds-btn-gold":"ds-btn-ghost"}" id="mailClaimAll" style="height:42px;font-size:15px" onclick="claimAllMail()" ${un?"":"disabled"}>모두 받기${un?` (${un})`:""}</button></div>
+    <div class="sub" style="margin-bottom:8px">시스템·시즌·티어 보상과 안내 우편입니다. 보상이 있는 우편은 모두 받기로 한 번에 수령할 수 있어요.</div>
+    <div class="mail-list">${list||'<div class="sheet-empty">우편함이 비어 있어요</div>'}</div>`,{boxCls:"mail-box",kind:"mailbox"});
+}
+function openMail(id){const m=S.mailbox.find(x=>x.id===id);if(!m)return;if(!m.read){m.read=true;save()}mailView=id;renderMailModal()}
+function renderMailDetail(m){
+  const hasRw=!!(m.coins||m.gems);
+  openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
+    <button class="link-btn" style="margin-bottom:6px" onclick="mailView=null;renderMailModal()">${ic("back")} 우편함으로</button>
+    <div class="mail-detail">
+      <div class="modal-title" style="margin-bottom:4px;padding-right:48px">${esc(m.title)}</div>
+      <div class="mail-meta" style="font-size:12px;color:var(--ds-text-mid);font-weight:700;display:flex;gap:8px;align-items:center"><span class="mail-tag">${esc(m.tag||"시스템")}</span><span>${esc(m.date||"")}</span></div>
+      <div class="mail-detail-body">${esc(m.body||"")}</div>
+      ${hasRw?`<div style="display:flex;gap:8px;margin-top:12px;align-items:center">${m.claimed?'<span class="mail-state ok" style="font-size:14px">✓ 보상 수령 완료</span>':rewardChipsHTML(m.coins,m.gems)}</div>`:""}
+      <div class="modal-foot">${hasRw&&!m.claimed?`<button class="ds-btn ds-btn-gold" id="mailClaimOne" onclick="claimMail('${m.id}')">보상 받기</button>`:""}<button class="ds-btn ds-btn-glass" onclick="closeModal()">닫기</button></div>
+    </div>`,{boxCls:"mail-box",kind:"mailbox"});
+}
+function claimMail(id){
+  const m=S.mailbox.find(x=>x.id===id);if(!m)return;
+  if(!(m.coins||m.gems)){m.read=true;save();renderMailModal();return}
+  if(m.claimed){toast("이미 받은 보상이에요");return}
+  m.claimed=true;m.read=true;grantReward(m.coins,m.gems);save();
+  toast(`우편 보상 수령: ${m.coins?`코인 ${m.coins.toLocaleString()}`:""}${m.coins&&m.gems?" · ":""}${m.gems?`보석 ${m.gems}`:""}`);
+  renderMailDetail(m);
+}
+function claimAllMail(){
+  const list=mailUnclaimed();if(!list.length){toast("받을 우편 보상이 없어요");return}
+  let c=0,g=0;list.forEach(m=>{m.claimed=true;m.read=true;c+=m.coins||0;g+=m.gems||0});
+  S.mailbox.forEach(m=>m.read=true);
+  grantReward(c,g);save();
+  toast(`우편 ${list.length}통 보상 수령: 코인 ${c.toLocaleString()} · 보석 ${g}`);
+  mailView=null;renderMailModal();
+}
+
+/* ===== v1.1.0 TIER REWARDS ===== */
+function openTierRewards(){renderTierRewards()}
+function renderTierRewards(){
+  const rp=S.pvp.rp, cur=PVP.tierOf(rp);
+  const rows=PVP.TIERS.map(t=>{
+    const reached=rp>=t.min, claimed=!!(S.pvp.claimed&&S.pvp.claimed[t.id]);
+    return `<div class="tw-row ${t.id===cur.id?"cur":""} ${claimed?"claimed":""}" data-tier="${t.id}">
+      <div class="tw-info"><span class="tier-badge" style="color:${t.color}"><span class="tb-dot"></span>${t.name}</span>
+        <span class="tw-req">${t.min===0?"기본 티어":`RP ${t.min.toLocaleString()} 이상`} · ${reached?"달성":"미달성"}</span></div>
+      <div class="tw-rw">${rewardChipsHTML(t.coins,t.gems)}</div>
+      ${claimed?'<button class="ds-btn ds-btn-ghost tw-btn" disabled>수령 완료</button>':reached?`<button class="ds-btn ds-btn-gold tw-btn" onclick="claimTier('${t.id}')">받기</button>`:'<button class="ds-btn ds-btn-ghost tw-btn" disabled>미달성</button>'}
+    </div>`}).join("");
+  openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
+    <div class="modal-title">티어 보상</div>
+    <div class="sub">대전(PvP) RP가 티어 기준에 도달하면 각 티어 보상을 한 번만 받을 수 있어요. 현재 RP <b style="color:var(--ds-gold-hi)">${rp.toLocaleString()}</b> · ${cur.name}</div>
+    <div class="tw-list">${rows}</div>`,{boxCls:"tier-reward-box",kind:"tierRewards"});
+}
+function claimTier(id){
+  const t=PVP.tierById(id);if(!t)return;
+  if(S.pvp.rp<t.min){toast("아직 도달하지 않은 티어예요");return}
+  S.pvp.claimed=S.pvp.claimed||{};
+  if(S.pvp.claimed[id]){toast("이미 받은 티어 보상이에요");return}
+  S.pvp.claimed[id]=true;grantReward(t.coins,t.gems);save();
+  toast(`${t.name} 티어 보상 수령: 코인 ${t.coins.toLocaleString()} · 보석 ${t.gems}`);
+  renderTierRewards();
+}
+
+/* ===== v1.1.0 PvP (대전 · 비동기 유저덱 배틀) ===== */
+function tierBadgeHTML(tierId,cls){const t=PVP.tierById(tierId);return `<span class="tier-badge ${cls||""}" style="color:${t.color}"><span class="tb-dot"></span>${t.name}</span>`}
+function refreshOpps(showToast){
+  pvpOpps=PVP.opponents(S,pvpExclude);
+  pvpExclude=pvpExclude.concat(pvpOpps.map(e=>e.opp.id)).slice(-10);
+  if(showToast)toast("새로운 상대 4명을 찾았어요");
+  if(tab==="pvp")render();
+}
+function vPvp(){
+  if(!pvpOpps)pvpOpps=PVP.opponents(S,pvpExclude);
+  const pv=S.pvp, tier=PVP.tierOf(pv.rp), nt=PVP.nextTier(pv.rp);
+  const lb=PVP.leaderboard("all",S), rk=lb.me;
+  const pct=nt?Math.max(2,Math.min(100,Math.round((pv.rp-tier.min)/(nt.min-tier.min)*100))):100;
+  const name=userName?esc(userName):"게스트 감독";
+  const claimableTiers=PVP.TIERS.filter(t=>pv.rp>=t.min&&!(pv.claimed&&pv.claimed[t.id])).length;
+  const full=pv.dailyCount>=PVP.DAILY_LIMIT;
+  const cards=(pvpOpps||[]).map(e=>oppCardHTML(e)).join("");
+  $("#app").innerHTML=`<div class="view pvp-view">
+    <div class="ds-panel pvp-left">
+      <div class="pv-me-head"><div class="pv-me-name">${name}</div>${tierBadgeHTML(tier.id,"lg")}</div>
+      <span class="pv-demo-badge" style="align-self:flex-start">연습 · 가상 유저 데이터 (서버 연동 준비됨)</span>
+      <div class="pv-rp-box">
+        <div class="pv-rp-top"><span class="pv-rp-label">내 RP</span><span class="pv-rp-num num">${pv.rp.toLocaleString()}</span></div>
+        <div class="tier-prog"><div class="tier-prog-top"><span>${tier.name}</span><span>${nt?`다음 ${nt.name}까지 ${(nt.min-pv.rp).toLocaleString()} RP`:"최고 티어"}</span></div>
+          <div class="ds-progress"><i style="width:${pct}%"></i></div></div>
+        <div class="pv-rank-line"><span>전체 랭킹</span><b>#${rk.rank} <span style="font-size:12px;color:var(--ds-text-mid);font-weight:700">/ ${lb.rows.length}명</span></b></div>
+      </div>
+      <div class="pv-stat-grid">
+        <div class="pv-stat"><span>전적</span><b>${pv.w}승 ${pv.l}패</b></div>
+        <div class="pv-stat"><span>연승</span><b style="color:${pv.streak>=2?"var(--ds-gold)":"var(--ds-text-hi)"}">${pv.streak}연승</b></div>
+        <div class="pv-stat"><span>오늘 대전</span><b>${pv.dailyCount}/${PVP.DAILY_LIMIT}</b></div>
+      </div>
+      <div class="sub" style="line-height:1.5">상대 매니저의 실제 라인업과 9이닝 경기를 치러요. 승리하면 RP와 랭킹이 오르고, 연승 보너스와 티어 보상이 기다려요.</div>
+      <div class="pv-next-rw">
+        <div class="pv-next-rw-top"><span>${nt?`다음 티어 보상 · ${nt.name}`:"최고 티어 달성"}</span><span>${nt?`RP ${nt.min.toLocaleString()}`:`현재 RP ${pv.rp.toLocaleString()}`}</span></div>
+        <div class="pv-next-rw-body">${nt?rewardChipsHTML(nt.coins,nt.gems):'<span class="sub">모든 티어에 도달했어요!</span>'}</div>
+        <div class="pv-next-rw-note">${claimableTiers?`받을 수 있는 티어 보상 ${claimableTiers}개 · [티어 보상]에서 수령`:"티어 보상은 티어별 1회 수령할 수 있어요"}</div>
+      </div>
+      <div class="pv-bonus-note"><b>연승 보너스</b> · 2연승부터 코인 보너스, 3연승마다 보석 +20</div>
+      <div class="pv-actions">
+        <button class="ds-btn ds-btn-gold" onclick="openTierRewards()">${ic("trophy")} 티어 보상</button>
+        <button class="ds-btn ds-btn-glass" onclick="go('ranking')">${ic("star")} 랭킹 보기</button>
+      </div>
+    </div>
+    <div class="pvp-right">
+      <div class="pv-right-head">
+        <div><span class="pv-right-title">상대 선택</span><span class="pv-right-sub">내 RP ±350 근처 매니저 4명 · 무료 새로고침</span></div>
+        <button class="pv-refresh" id="pvpRefresh" onclick="refreshOpps(true)">${ic("refresh")} 새로고침</button>
+      </div>
+      <div class="pv-grid" id="pvpGrid">${cards}</div>
+    </div>
+  </div>`;
+}
+function oppCardHTML(e){
+  const o=e.opp, t=PVP.tierById(o.tier);
+  const full=S.pvp.dailyCount>=PVP.DAILY_LIMIT;
+  const ace=PLAYERS[o.ace]||{name:"-",ovr:0};
+  const bats=Object.keys(o.deck).filter(k=>k!=="P").map(k=>PLAYERS[o.deck[k]]).sort((a,b)=>b.ovr-a.ovr).slice(0,2).map(p=>p.name).join(", ");
+  return `<div class="opp-card" data-opp="${o.id}">
+    <div class="opp-top">
+      <div class="opp-ace bust-${bustOf(o.ace)}" style="--tc:${t.color}" aria-hidden="true"></div>
+      <div class="opp-id">
+        <div class="opp-band-top">${tierBadgeHTML(o.tier,"sm")}<span class="sub" style="font-weight:800">${o.streak>0?`${o.streak}연승 중`:"연승 없음"}</span></div>
+        <div class="opp-name">${esc(o.handle)}</div>
+        <div class="opp-team">${esc(o.teamName)} · ${o.w}승 ${o.l}패</div>
+      </div>
+    </div>
+    <div class="opp-body">
+      <div class="opp-stats"><span style="color:${t.color};font-weight:900">${t.name}</span><span>OVR <b>${o.ovr}</b></span><span style="margin-left:auto">에이스 <b>${esc(ace.name)}</b></span></div>
+      <div class="opp-rp-row"><span class="opp-rp">RP<b class="num">${o.rp.toLocaleString()}</b></span><span class="opp-exp"><span class="exp-chip win">승 +${e.gain} RP</span><span class="exp-chip lose">패 -${e.loss} RP</span></span></div>
+      <div class="opp-note">주포 ${esc(bats)}</div>
+      <button class="ds-btn ds-btn-gold opp-fight" onclick="startPvp('${o.id}')" ${full?"disabled":""}>${full?"오늘 대전 횟수 소진":"대전 시작"}</button>
+    </div>
+  </div>`;
+}
+function startPvp(oppId){
+  if(S.pvp.dailyCount>=PVP.DAILY_LIMIT){toast(`오늘 대전 횟수를 모두 사용했어요 (${S.pvp.dailyCount}/${PVP.DAILY_LIMIT})`);return}
+  const opp=PVP.getOpp(oppId);if(!opp)return;
+  if(!Object.keys(S.deck).length)autoDeck(true);
+  closeModal();newMatchPvp(opp);tab="game";render();
+}
+function newMatchPvp(opp){
+  if(!Object.keys(S.deck).length)autoDeck(true);
+  match={inning:1,half:"top",outs:0,bases:[null,null,null],balls:0,strikes:0,log:[],over:false,bunt:false,
+    user:mkSide("내 팀",{...S.deck},true),
+    opp:mkSide(opp.handle+" 감독",{...opp.deck},false,opp.roster),
+    oppId:null,pvpOppId:opp.id,isPvp:true,
+    line:{user:[],opp:[]},cur:{user:0,opp:0}};
+  log(`대전 시작! 내 팀(선공) vs ${opp.handle} 감독 (${opp.teamName})`);return match;
+}
+function finishPvp(u,o,res){
+  const out=PVP.settle(S,match.pvpOppId,u>o?"win":u<o?"lose":"draw");
+  bumpMission("pvp",1);if(u>o)bumpMission("pvpWin",1);
+  const totC=out.coins+out.bonusCoins, totG=out.gems+out.bonusGems;
+  S.coins+=totC;S.gems+=totG;
+  if(PVP.tierIndex(out.tierAfter)>PVP.tierIndex(out.tierBefore)){
+    const nt=PVP.tierById(out.tierAfter);
+    addMail({tag:"티어",title:`${nt.name} 티어 달성!`,body:`대전(PvP) RP가 ${nt.min.toLocaleString()}를 넘어 ${nt.name} 티어에 도달했어요.\n\n랭킹 화면의 [티어 보상]에서 ${nt.name} 티어 보상(코인 ${nt.coins.toLocaleString()} · 보석 ${nt.gems})을 받아 가세요.`,coins:0,gems:0,read:false,claimed:true});
+  }
+  log(`대전 보상: RP ${out.delta>=0?"+":""}${out.delta} · 코인 ${totC.toLocaleString()}${totG?` · 보석 ${totG}`:""}`);
+  save();
+  if(tab==="game")vGame();
+  showGameOverPvp(u,o,res,out);
+}
+function showGameOverPvp(u,o,res,out){
+  const cls=u>o?"win":u<o?"lose":"draw";
+  const tierUp=PVP.tierIndex(out.tierAfter)>PVP.tierIndex(out.tierBefore);
+  const nt=PVP.tierById(out.tierAfter);
+  const totCoins=out.coins+out.bonusCoins, totGems=out.gems+out.bonusGems;
+  openModal(`<div class="over-badge ${cls}">${res}</div>
+    <div class="over-score num">${u} <span style="font-size:30px;color:var(--ds-text-mid)">-</span> ${o}</div>
+    <div class="over-vs">내 팀 vs ${esc(out.opp.name)} 감독 (${esc(out.opp.teamName)}) · 대전(PvP)</div>
+    <div class="pv-result-row">
+      <div class="pv-result-box"><span>RP</span><b class="num">${out.beforeRp.toLocaleString()} → ${out.afterRp.toLocaleString()}</b><em class="${out.delta>=0?"up":"down"}">${out.delta>=0?"+":""}${out.delta} RP</em></div>
+      <div class="pv-result-box"><span>전체 랭킹</span><b class="num">#${out.rankBefore} → #${out.rankAfter}</b><em class="${out.rankAfter<=out.rankBefore?"up":"down"}">${out.rankAfter<out.rankBefore?`▲ ${out.rankBefore-out.rankAfter}위`:out.rankAfter>out.rankBefore?`▼ ${out.rankAfter-out.rankBefore}위`:"변동 없음"}</em></div>
+      <div class="pv-result-box"><span>연승</span><b class="num">${out.streak}연승</b><em class="${out.streak>=2?"up":""}">${out.streak>=2?`연승 보너스 +${out.bonusCoins.toLocaleString()} 코인`:`최고 ${out.bestStreak||out.streak}연승`}</em></div>
+    </div>
+    ${tierUp?`<div class="pv-tierup">티어 승급! ${tierBadgeHTML(out.tierAfter,"lg")} ${nt.name} 달성</div>`:""}
+    <div class="over-rewards"><span class="reward-chip">${icGen("g-coin")} +${totCoins.toLocaleString()}</span>${totGems?`<span class="reward-chip gem">${icGen("g-gem")} +${totGems}</span>`:""}</div>
+    ${out.bonusCoins||out.bonusGems?`<div class="sub" style="margin-top:4px">연승 보너스 포함 · 기본 보상 코인 ${out.coins.toLocaleString()}${out.gems?`, 보석 ${out.gems}`:""}</div>`:""}
+    <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal();go('ranking')">랭킹 보기</button><button class="ds-btn ds-btn-gold" onclick="closeModal();go('pvp');refreshOpps(false)">다음 대전</button></div>`,{boxCls:"over-box",kind:"gameover"});
+}
+
+/* ===== v1.1.0 RANKING (주간 / 전체 + 내 순위 고정 행) ===== */
+function setRankTab(t){rankingTab=t;render()}
+function vRanking(){
+  const lb=PVP.leaderboard(rankingTab,S), me=lb.me, pv=S.pvp, tier=PVP.tierOf(pv.rp), nt=PVP.nextTier(pv.rp);
+  const pct=nt?Math.max(2,Math.min(100,Math.round((pv.rp-tier.min)/(nt.min-tier.min)*100))):100;
+  const wkMe=PVP.leaderboard("weekly",S).me;
+  const rows=lb.rows.map(r=>{
+    const pos=r.rank<=3?`rk-pos p${r.rank}`:"rk-pos";
+    return `<tr class="${r.isMe?"me":""} ${r.rank<=3?"r"+r.rank:""}" data-rank="${r.rank}">
+      <td><span class="${pos}">${r.rank}</span></td>
+      <td><div class="rk-name">${r.isMe?ic("star","emblem"):emblem(r.teamId)}<div style="min-width:0"><div class="rk-name-text">${esc(r.name)}${r.isMe?' <span class="rk-me-tag">내 순위</span>':""}</div><div class="rk-team">${esc(r.teamName)}</div></div></div></td>
+      <td>${tierBadgeHTML(r.tier,"sm")}</td>
+      <td class="num">${r.ovr}</td>
+      <td class="rk-wl">${r.w}승 ${r.l}패</td>
+      <td class="rk-rp num">${r.rp.toLocaleString()}</td>
+    </tr>`}).join("");
+  const tl=PVP.TIERS.map(t=>`<div class="tier-row ${t.id===tier.id?"cur":""}"><span class="tier-badge sm" style="color:${t.color}"><span class="tb-dot"></span>${t.name}</span><span>${t.min===0?"기본":t.min.toLocaleString()+" RP+"} ${pv.rp>=t.min?'<b style="color:#86EFAC">✓</b>':""}</span></div>`).join("");
+  $("#app").innerHTML=`<div class="view ranking-view">
+    <div class="ds-panel rank-main">
+      <div class="rank-head">
+        <div class="rank-tabs">
+          <button class="rank-tab ${rankingTab==="all"?"on":""}" id="tabRankAll" onclick="setRankTab('all')">전체 랭킹</button>
+          <button class="rank-tab ${rankingTab==="weekly"?"on":""}" id="tabRankWeekly" onclick="setRankTab('weekly')">주간 랭킹</button>
+        </div>
+        <div class="rank-head-right"><span class="pv-demo-badge">연습 · 가상 유저 데이터 (서버 연동 준비됨)</span>
+        <button class="ds-btn ds-btn-gold ds-btn-sm" onclick="openTierRewards()">${ic("trophy")} 티어 보상</button></div>
+      </div>
+      <div class="rank-cap">${rankingTab==="weekly"?"주간 랭킹 · 이번 주 획득 RP 기준 (매주 월요일 초기화)":"전체 랭킹 · 누적 RP 기준 · 대전(PvP) 결과가 즉시 반영돼요"}</div>
+      <div class="rank-scroll" id="rankScroll"><table class="rank-table">
+        <tr><th style="width:60px">순위</th><th>매니저</th><th style="width:98px">티어</th><th style="width:56px">OVR</th><th style="width:104px">승-패</th><th style="width:84px">RP</th></tr>
+        ${rows}</table></div>
+      <div class="rank-sticky" id="rankSticky">
+        <span class="rs-rank">#${me.rank}</span>
+        <span class="rs-name">${esc(me.name)} · ${esc(me.teamName)}</span>
+        <span class="rs-val">전적 <b>${me.w}승 ${me.l}패</b></span>
+        <span class="rs-val">OVR <b>${me.ovr}</b></span>
+        <span class="rs-val rs-rp">${rankingTab==="weekly"?"주간":"전체"} RP <b class="num">${me.rp.toLocaleString()}</b></span>
+      </div>
+    </div>
+    <div class="ds-panel rank-side">
+      <div class="pv-me-head"><div class="pv-me-name">${userName?esc(userName):"게스트 감독"}</div>${tierBadgeHTML(tier.id,"lg")}</div>
+      <div class="pv-rp-box">
+        <div class="pv-rp-top"><span class="pv-rp-label">전체 RP</span><span class="pv-rp-num num">${pv.rp.toLocaleString()}</span></div>
+        <div class="tier-prog"><div class="tier-prog-top"><span>${tier.name}</span><span>${nt?`다음 ${nt.name}까지 ${(nt.min-pv.rp).toLocaleString()} RP`:"최고 티어"}</span></div><div class="ds-progress"><i style="width:${pct}%"></i></div></div>
+        <div class="pv-rank-line"><span>주간 랭킹</span><b>#${wkMe.rank}</b></div>
+        <div class="pv-rank-line"><span>전체 랭킹</span><b>#${me.rank} <span style="font-size:12px;color:var(--ds-text-mid)">/ ${lb.rows.length}명</span></b></div>
+      </div>
+      <div class="pv-stat-grid">
+        <div class="pv-stat"><span>전적</span><b>${pv.w}승 ${pv.l}패</b></div>
+        <div class="pv-stat"><span>연승</span><b>${pv.streak}연승</b></div>
+        <div class="pv-stat"><span>최고 연승</span><b>${pv.bestStreak||0}</b></div>
+      </div>
+      <div class="sub" style="font-weight:800;color:var(--ds-cyan-hi);margin-top:2px">티어 현황</div>
+      <div class="tier-list">${tl}</div>
+      <div class="pv-actions"><button class="ds-btn ds-btn-gold" onclick="openTierRewards()">${ic("trophy")} 티어 보상 안내 · 수령</button></div>
+    </div>
+  </div>`;
+}
 
 /* ===== GACHA ===== */
 function poolOf(g){return Object.values(PLAYERS).filter(p=>p.grade===g)}
@@ -365,6 +772,7 @@ async function draw(n){
     return;
   }
   drawing=false;
+  bumpMission("gacha",n);
   save();render();
   const isNew=got.map(id=>!(before[id]>0));
   showResultModal(got,isNew,false);
@@ -373,14 +781,15 @@ function showResultModal(got,isNew,instant){
   const isTen=got.length===10;
   const reduce=(typeof matchMedia==="function")&&matchMedia("(prefers-reduced-motion: reduce)").matches;
   const still=!!instant||reduce;
-  const delays=got.map((id,i)=>isTen?i*75:0);
+  const spd=(S.settings&&S.settings.speed==="fast")?0.3:1;
+  const delays=got.map((id,i)=>isTen?Math.round(i*75*spd):0);
   const hasSSR=got.some(id=>PLAYERS[id].grade==="SSR");
   const ssrIdx=got.findIndex(id=>PLAYERS[id].grade==="SSR");
-  const totalMs=still?0:(isTen?(got.length*75+520):560);
+  const totalMs=still?0:(isTen?Math.round((got.length*75+520)*spd):Math.round(560*spd));
   const newCount=isNew.filter(Boolean).length;
   resultState={got:got,isNew:isNew};
   openModal(`<div class="result-inner">
-    ${(!still&&hasSSR)?`<div class="result-ray" style="animation-delay:${Math.max(0,ssrIdx*75)}ms"></div><div class="ssr-flash" style="animation-delay:${Math.max(0,ssrIdx*75+80)}ms"></div>`:""}
+    ${(!still&&hasSSR)?`<div class="result-ray" style="animation-delay:${Math.max(0,Math.round(ssrIdx*75*spd))}ms"></div><div class="ssr-flash" style="animation-delay:${Math.max(0,Math.round(ssrIdx*75*spd)+80)}ms"></div>`:""}
     <div class="result-title">${isTen?"10연차 뽑기 결과":"뽑기 결과"}</div>
     <div class="result-grid ${isTen?"":"one"}">${isTen?got.map((id,i)=>`<div class="result-cell ${PLAYERS[id].grade}" style="--d:${still?0:delays[i]}ms">${resultCard(id,isNew[i])}</div>`).join(""):`<div class="result-cell ${PLAYERS[got[0]].grade}" style="--d:0ms"><div class="result-single">${!isNew[0]?'<span class="res-new" style="background:rgba(0,0,0,.75);border:1px solid rgba(255,255,255,.3)">중복</span>':'<span class="res-new">NEW</span>'}${fullCard(got[0],"full")}</div></div>`}</div>
     <div class="result-summary"><span>신규<b>${newCount}</b></span><span>중복<b>${got.length-newCount}</b></span></div>
@@ -416,7 +825,7 @@ function enhance(id,fromDetail){
   if(c.lv>=5){toast("이미 최대 강화(+5)예요");return}
   if(c.n<2){toast("중복 카드가 1장 더 필요해요");return}
   if(S.coins<500){toast("코인이 부족해요 (필요: 500)");return}
-  c.n--;c.lv++;S.coins-=500;save();
+  c.n--;c.lv++;S.coins-=500;bumpMission("enh",1);save();
   if(fromDetail){openCardDetail(id)}else{render()}
   toast(`${PLAYERS[id].name} +${c.lv} 강화! 능력치 +2`);
   pulseChip("coin");
@@ -510,8 +919,8 @@ function vDeck(){
 function aiLineup(team){const ids=Object.keys(PLAYERS).filter(id=>PLAYERS[id].team===team.id);const deck={},used=new Set();
   SLOT_ORDER.forEach(s=>{const p=ids.filter(id=>!used.has(id)&&PLAYERS[id].pos===s).sort((a,b)=>PLAYERS[b].ovr-PLAYERS[a].ovr)[0]||ids.find(id=>!used.has(id));deck[s]=p;used.add(p)});
   return deck}
-function mkSide(name,deck,isUser){const order=SLOT_ORDER.slice(1).map(s=>deck[s]);return {name,deck,order,idx:0,score:0,hits:0,err:0,
-  pitcher:deck.P,pitchCount:0,usedPitchers:new Set([deck.P]),isUser,ipOuts:0,reliefOuts:{},starter:deck.P}}
+function mkSide(name,deck,isUser,pool){const order=SLOT_ORDER.slice(1).map(s=>deck[s]);return {name,deck,order,idx:0,score:0,hits:0,err:0,
+  pitcher:deck.P,pitchCount:0,usedPitchers:new Set([deck.P]),isUser,ipOuts:0,reliefOuts:{},starter:deck.P,reliefPool:pool||null}}
 function newMatch(oppId){if(!Object.keys(S.deck).length)autoDeck(true);const opp=TEAMS.find(t=>t.id===oppId)||TEAMS[(S.season.game-1)%12];
   match={inning:1,half:"top",outs:0,bases:[null,null,null],balls:0,strikes:0,log:[],over:false,bunt:false,
     user:mkSide("내 팀",{...S.deck},true),opp:mkSide(opp.name,aiLineup(opp),false),oppId:opp.id,line:{user:[],opp:[]},cur:{user:0,opp:0}};
@@ -588,7 +997,7 @@ function checkEnd(){const u=match.user.score,o=match.opp.score;
   if(match.inning>=12&&match.half==="bottom"){finish();return true}
   return false}
 function aiPitchChange(){const d=defSide();if(d.isUser)return;if(d.pitchCount>95||(match.inning>=8&&d.pitcher===d.starter)){
-  const pool=Object.keys(PLAYERS).filter(id=>PLAYERS[id].team===match.oppId&&PLAYERS[id].pos==="P"&&!d.usedPitchers.has(id));
+  const pool=d.reliefPool?d.reliefPool.filter(id=>PLAYERS[id].pos==="P"&&!d.usedPitchers.has(id)):Object.keys(PLAYERS).filter(id=>PLAYERS[id].team===match.oppId&&PLAYERS[id].pos==="P"&&!d.usedPitchers.has(id));
   if(pool.length){d.pitcher=pool[0];d.usedPitchers.add(pool[0]);d.pitchCount=0;log(`상대 투수 교체: ${PLAYERS[pool[0]].name}`)}}}
 function canSteal(){if(!match||match.over||!batSide().isUser)return false;const B=match.bases;
   if(B[0]&&!B[1])return true;if(B[1]&&!B[2])return true;return false}
@@ -615,6 +1024,8 @@ function finish(){if(match.over)return;match.over=true;const u=match.user.score,
   const up=match.user.pitcher,starterId=match.user.starter;
   if(u>o){stat(match.user.ipOuts>=15?starterId:up).w++;if(up!==starterId&&o>=u-3)stat(up).sv++}
   if(u<o)stat(starterId).l++;
+  if(match.isPvp){finishPvp(u,o,res);return}
+  bumpMission("match",1);
   S.season.game++;if(u>o)S.season.w++;else if(u<o)S.season.l++;else S.season.d++;
   const T=S.season.table;T[match.oppId]=T[match.oppId]||{w:0,l:0,d:0};
   if(u>o)T[match.oppId].l++;else if(u<o)T[match.oppId].w++;else T[match.oppId].d++;
@@ -670,7 +1081,7 @@ function vGame(){
       <div class="log-lines" id="logLines">${match.log.slice(0,2).map(l=>`<div class="log-line">${esc(l)}</div>`).join("")}</div>
       <span class="log-more">전체 기록</span>
     </button>
-    ${match.over?`<div class="game-over-bar"><button class="ds-btn ds-btn-gold" onclick="match=null;render()">다음 경기</button><button class="ds-btn ds-btn-glass" onclick="go('season')">시즌 순위 보기</button></div>`:
+    ${match.over?(match.isPvp?`<div class="game-over-bar"><button class="ds-btn ds-btn-gold" onclick="closeModal();go('pvp');refreshOpps(false)">다음 대전</button><button class="ds-btn ds-btn-glass" onclick="go('ranking')">랭킹 보기</button></div>`:`<div class="game-over-bar"><button class="ds-btn ds-btn-gold" onclick="match=null;render()">다음 경기</button><button class="ds-btn ds-btn-glass" onclick="go('season')">시즌 순위 보기</button></div>`):
     `<div class="action-bar">
       <button class="act-btn gold" onclick="pitch()">${ic("ball")}<span>투구</span></button>
       <button class="act-btn ${cs?"":"off"}" onclick="onSteal()">${ic("steal")}<span>도루</span></button>
@@ -705,8 +1116,8 @@ function openLineScore(){if(!match)return;
   openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
     <div class="modal-title">스코어보드</div>
     <div style="overflow-x:auto">${lineScoreTable()}</div>
-    <div class="line-actions"><select id="oppSel" aria-label="상대 구단 선택">${TEAMS.map(t=>`<option value="${t.id}" ${t.id===match.oppId?"selected":""}>${esc(t.name)} (${t.league} 리그)</option>`).join("")}</select>
-      <button class="ds-btn ds-btn-glass ds-btn-md" onclick="changeOpp()">상대 바꿔 새 경기</button></div>
+    ${match.isPvp?`<div class="line-actions"><span class="pv-demo-badge">대전(PvP) 경기 중 · 상대: ${esc(match.opp.name)}</span></div>`:`<div class="line-actions"><select id="oppSel" aria-label="상대 구단 선택">${TEAMS.map(t=>`<option value="${t.id}" ${t.id===match.oppId?"selected":""}>${esc(t.name)} (${t.league} 리그)</option>`).join("")}</select>
+      <button class="ds-btn ds-btn-glass ds-btn-md" onclick="changeOpp()">상대 바꿔 새 경기</button></div>`}
     <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal()">닫기</button></div>`,{boxCls:"line-box"})}
 function changeOpp(){const sel=$("#oppSel");const id=sel?sel.value:null;closeModal();newMatch(id);render()}
 function openFullLog(){if(!match)return;
@@ -857,6 +1268,27 @@ function toggleBgm(){
   else{syncBgm();toast("BGM을 껐어요")}
   renderSettings();
 }
+function toggleSpeed(){
+  S.settings.speed=S.settings.speed==="fast"?"normal":"fast";
+  save();document.body.classList.toggle("speed-fast",S.settings.speed==="fast");renderSettings();
+  toast(S.settings.speed==="fast"?"게임 속도를 빠름으로 바꿨어요":"게임 속도를 보통으로 바꿨어요");
+}
+function askResetAll(){
+  openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
+  <div class="modal-title center">모든 데이터를 초기화할까요?</div>
+  <div class="info-text" style="text-align:center">보유 카드·덱·코인·보석·시즌 기록·PvP(RP·티어)·출석·미션·우편함이 모두 사라지고<br><b>처음 시작 상태</b>로 돌아갑니다. 되돌릴 수 없어요.</div>
+  <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">취소</button><button class="ds-btn ds-btn-danger" onclick="doResetAll()">초기화</button></div>`,{boxCls:"confirm-box",kind:"resetAll"});
+}
+function doResetAll(){
+  const keepSpeed=(S.settings&&S.settings.speed)||"normal";
+  localStorage.removeItem("bb_state");
+  S=normalize(starter());S.settings.speed=keepSpeed;
+  if(!Object.keys(S.deck).length)autoDeck(true);
+  localStorage.setItem("bb_state",JSON.stringify(S));
+  pvpOpps=null;pvpExclude=[];match=null;rankingTab="all";mailView=null;
+  closeModal();tab="home";render();toast("데이터를 초기화했어요");
+  if(token&&serverOk)api("/api/state","PUT",{state:S}).catch(()=>{});
+}
 function renderSettings(){
   let body="";
   if(settingsView==="main"){
@@ -866,13 +1298,18 @@ function renderSettings(){
       <div class="set-row"><div><div class="set-label">${ic("sound")} 효과음</div><div class="set-sub">미탑재 · 기본 꺼짐 (준비 중)</div></div><button class="ds-switch" role="switch" aria-checked="false" aria-label="효과음" onclick="soundNotice('효과음')"></button></div>
     </div>
     <div class="set-section">
+      <div class="set-sec-title">게임</div>
+      <div class="set-row"><div><div class="set-label">${ic("skip")} 게임 속도</div><div class="set-sub">${S.settings.speed==="fast"?"빠름 · 뽑기 연출과 화면 전환을 짧게":"보통 · 기본 연출 속도"}</div></div><button class="ds-btn ds-btn-glass set-btn" id="speedBtn" onclick="toggleSpeed()">${S.settings.speed==="fast"?"빠름":"보통"}</button></div>
+      <div class="set-row"><div><div class="set-label">${ic("refresh")} 데이터 초기화</div><div class="set-sub">카드·덱·재화·시즌·PvP·출석·미션·우편함 모두 초기화</div></div><button class="ds-btn ds-btn-danger set-btn" onclick="askResetAll()">초기화</button></div>
+    </div>
+    <div class="set-section">
       <div class="set-sec-title">계정</div>
       <div class="set-row"><div><div class="set-label">${ic("user")} ${userName?esc(userName):"게스트 (로컬 저장)"}</div><div class="set-sub">${serverOk?"서버 연결됨 · 아이디별 저장":"로컬 모드 · 이 기기에만 저장"}</div></div><button class="ds-btn ds-btn-ghost set-btn" onclick="settingsView='account';renderSettings()">${userName?"계정 관리":"로그인 / 가입"}</button></div>
     </div>
     <div class="set-section">
       <div class="set-row"><button class="ds-btn ds-btn-ghost set-btn" style="flex:1" onclick="settingsView='support';renderSettings()">${ic("info")} 고객지원</button><button class="ds-btn ds-btn-ghost set-btn" style="flex:1" onclick="settingsView='terms';renderSettings()">${ic("shield")} 약관·개인정보</button></div>
     </div>
-    <div class="ver-line">스타디움 나이트 카드 베이스볼 v1.0.1</div>`;
+    <div class="ver-line">스타디움 나이트 카드 베이스볼 v1.1.0</div>`;
   }else if(settingsView==="account"){
     body=`<button class="link-btn" style="margin-bottom:8px" onclick="settingsView='main';renderSettings()">${ic("back")} 설정으로</button>
       ${userName?`<div class="acct-logged"><div><div class="acct-name">${esc(userName)}</div><div class="sub">${serverOk?"서버에 저장 중":"서버 연결 안 됨"}</div></div><button class="ds-btn ds-btn-danger set-btn" onclick="logout()">${ic("logout")} 로그아웃</button></div>`:
@@ -919,5 +1356,12 @@ function logout(){token="";userName="";localStorage.removeItem("bb_token");local
 if(typeof window!=="undefined"){window.BB={get S(){return S},get token(){return token},get serverOk(){return serverOk},get tab(){return tab},get match(){return match},get selSlot(){return selSlot},
   get bgmStatus(){return {enabled:bgmEnabled(),track:bgmKey,want:bgmTrackForScreen(),paused:bgmEl?bgmEl.paused:true,volume:bgmEl?bgmEl.volume:0,time:bgmEl?bgmEl.currentTime:0,unlocked:bgmUnlocked,lifePaused:bgmLifePaused}},
   pauseBgm,resumeBgm,syncBgm,toggleBgm,
-  newMatch,simAll,go,render,draw,showResultModal,openOdds,openSettings,openLineScore,watchAd,autoDeck,TEAMS,PLAYERS,ODDS,enterGame,onBack,setState:function(x){S=normalize(x);save();render()}}}
+  newMatch,simAll,go,render,draw,showResultModal,openOdds,openSettings,openLineScore,watchAd,autoDeck,TEAMS,PLAYERS,ODDS,enterGame,onBack,setState:function(x){S=normalize(x);save();render()},
+  PVP,get pvpOpps(){return pvpOpps},get rankingTab(){return rankingTab},get missionTab(){return missionTab},get mailView(){return mailView},
+  startPvp,newMatchPvp,refreshOpps,setRankTab,tierBadgeHTML,
+  openAttendance,claimAttendance,attClaimable,attNextDay,
+  openMissions,claimMission,claimAllMissions,bumpMission,missionClaimable,
+  openMailbox,openMail,claimMail,claimAllMail,mailBadgeCount,renderQuickDots,
+  openTierRewards,claimTier,toggleSpeed,askResetAll,doResetAll,
+  get dots(){const g=id=>{const e=document.getElementById(id);return !!(e&&e.classList.contains("on"))};return {att:g("dotAtt"),mission:g("dotMission"),mail:g("dotMail")}}}}
 if(document.getElementById("app")){boot()}
