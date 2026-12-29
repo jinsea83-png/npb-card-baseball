@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: npb-card-baseball
+    runtime: node
+    plan: free
+    buildCommand: echo "no build"
+    startCommand: node server.js
+    envVars:
+      - key: DB_PATH
+        value: /tmp/db.json

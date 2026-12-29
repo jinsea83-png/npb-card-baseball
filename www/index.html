@@ -1,0 +1,46 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NPB 카드 베이스볼</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Noto Sans KR',sans-serif;background:#071522;color:#eef6ff}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(90deg,#0b2a4a,#123f6e);padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 2px 12px #0008}
+h1{font-size:19px;margin:0}.pill{background:#ffffff22;border:1px solid #ffffff44;padding:5px 10px;border-radius:99px;font-size:13px}
+nav{display:flex;gap:6px;padding:10px;flex-wrap:wrap}button{background:#1769c2;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}button:disabled{opacity:.45}button.gold{background:linear-gradient(180deg,#f6c453,#d9930d);color:#231600}button.ghost{background:#ffffff1c;border:1px solid #ffffff33}button.on{background:#e8f3ff;color:#0b2a4a}
+main{padding:0 12px 90px;max-width:1100px;margin:auto}.panel{background:#0d243d;border:1px solid #ffffff22;border-radius:16px;padding:14px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.card{border-radius:14px;padding:10px;min-height:150px;position:relative;overflow:hidden;border:2px solid #fff3;background:linear-gradient(160deg,var(--c),#101c2b 72%)}
+.card .grade{font-weight:900;letter-spacing:1px}.SSR{border-color:#ffd34d;box-shadow:0 0 16px #ffd34d66}.SR{border-color:#c084fc}.R{border-color:#60a5fa}.card b{font-size:16px}.small{font-size:12px;opacity:.88}.ovr{position:absolute;right:10px;top:8px;font-size:26px;font-weight:900}
+input,select{background:#071522;color:#fff;border:1px solid #ffffff44;border-radius:9px;padding:9px;margin:3px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;border-bottom:1px solid #ffffff1c;text-align:center}td:first-child,th:first-child{text-align:left}
+#log{height:230px;overflow:auto;background:#04101e;border-radius:12px;padding:10px;font-size:13px;line-height:1.55}
+.diamond{position:relative;height:230px;background:radial-gradient(circle at 50% 85%,#2e7d46 0 34%,#1d5c35 35% 58%,#17452a);border-radius:16px;overflow:hidden}
+.base{position:absolute;width:54px;text-align:center;font-size:11px;background:#0009;border-radius:9px;padding:4px}.base.occ{background:#f6c453;color:#231600;font-weight:800}
+#b2{left:calc(50% - 27px);top:18px}#b3{left:8%;top:105px}#b1{right:8%;top:105px}#home{left:calc(50% - 27px);bottom:12px}#mound{left:calc(50% - 45px);top:105px;width:90px}
+.defpos{position:absolute;font-size:10px;background:#ffffff2b;border-radius:99px;padding:2px 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.muted{opacity:.75;font-size:13px}.big{font-size:22px;font-weight:900}
+.modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:20;padding:16px}.modal .box{background:#0d243d;border-radius:18px;padding:20px;max-width:520px;width:100%;max-height:88vh;overflow:auto}
+@media(max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}button{padding:9px 11px}}
+</style></head><body>
+<header><h1>⚾ NPB 카드 베이스볼</h1><span class="pill" id="who">게스트(로컬)</span><span class="pill">🪙 <b id="coins">0</b></span><span class="pill">💎 <b id="gems">0</b></span><span class="pill" id="srv">서버 확인 중…</span></header>
+<nav id="tabs"></nav><main id="app"></main>
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<script>
+"use strict";
+const TEAMS=[
+{id:"G",name:"요미우리 자이언츠",short:"거인",league:"센트럴",color:"#f97316",players:[["스가노 도모유키","P",88],["도고 쇼세이","P",90],["다이세이 오타","P",86],["기시다 유키노리","C",82],["오카모토 가즈마","1B",91],["요시카와 나오키","2B",84],["사카모토 하야토","3B",87],["몬테스","SS",83],["마루 요시히로","LF",85],["에스트라다","CF",82],["아사노 쇼고","RF",83],["헬난데스","DH",84]]},
+{id:"T",name:"한신 타이거스",short:"한신",league:"센트럴",color:"#eab308",players:[["사이키 히로토","P",89],["무라카미 쇼키","P",88],["이와사키 스구루","P",85],["사카모토 세이시로","C",83],["오야마 유스케","1B",87],["나카노 다쿠무","2B",86],["사토 데루아키","3B",90],["기나미 세이야","SS",84],["마에가와 우쿄","LF",84],["지카모토 고지","CF",89],["모리시타 쇼타","RF",90],["이토하라 겐토","DH",82]]},
+{id:"DB",name:"요코하마 DeNA 베이스타스",short:"DeNA",league:"센트럴",color:"#2563eb",players:[["아즈마 가쓰키","P",88],["다이라 겐타로","P",85],["모리하라 고헤이","P",86],["야마모토 유다이","C",85],["오스틴","1B",88],["마키 슈고","2B",90],["미야자키 도시로","3B",86],["모리 게이토","SS",82],["사노 게이타","LF",83],["구와하라 마사유키","CF",84],["쓰쓰고 요시토모","RF",85],["사토 데루히사","DH",81]]},
+{id:"C",name:"히로시마 도요 카프",short:"히로시마",league:"센트럴",color:"#dc2626",players:[["모리시타 마사토","P",88],["도코다 히로키","P",87],["구리바야시 료지","P",85],["사카쿠라 쇼고","C",86],["도안 류헤이","1B",84],["기쿠치 료스케","2B",84],["고조노 가이토","3B",86],["야노 마사야","SS",82],["아키야마 쇼고","LF",85],["노마 다카요시","CF",83],["스에카네 쇼타","RF",84],["다나카 고스케","DH",82]]},
+{id:"D",name:"주니치 드래곤스",short:"주니치",league:"센트럴",color:"#1d4ed8",players:[["다카하시 히로토","P",89],["오가사와라 신노스케","P",86],["마쓰야마 신야","P",85],["기노시타 다쿠야","C",84],["나카타 쇼","1B",86],["다나카 미키야","2B",83],["이시카와 다카야","3B",85],["무라마쓰 가이토","SS",82],["호소카와 세이야","LF",86],["오카바야시 유키","CF",84],["우에바야시 세이지","RF",83],["비시에도","DH",84]]},
+{id:"S",name:"도쿄 야쿠르트 스왈로스",short:"야쿠르트",league:"센트럴",color:"#16a34a",players:[["요시무라 고지로","P",87],["다카하시 게이지","P",85],["이시야마 다이치","P",83],["나카무라 유헤이","C",84],["오수나","1B",86],["야마다 데쓰토","2B",88],["무라카미 무네타카","3B",93],["나가오카 히데키","SS",85],["산타나","LF",88],["시오미 야스타카","CF",84],["니시카와 하루키","RF",83],["아오키 노리치카","DH",82]]},
+{id:"H",name:"후쿠오카 소프트뱅크 호크스",short:"소프트뱅크",league:"퍼시픽",color:"#facc15",players:[["아리하라 고헤이","P",88],["모이넬로","P",90],["오쓰카 고토","P",86],["가이 다쿠야","C",85],["나카무라 아키라","1B",86],["마키하라 다이세이","2B",84],["구리하라 료야","3B",86],["이마미야 겐타","SS",86],["곤도 겐스케","LF",92],["슈토 우쿄","CF",87],["야나기타 유키","RF",89],["야마카와 호타카","DH",90]]},
+{id:"F",name:"홋카이도 닛폰햄 파이터스",short:"닛폰햄",league:"퍼시픽",color:"#38bdf8",players:[["이토 히로미","P",89],["야마사키 사치야","P",86],["다나카 세이기","P",85],["다미야 유아","C",83],["기요미야 고타로","1B",86],["미즈노 다쓰키","2B",84],["군지 유야","3B",85],["미즈타니 슌","SS",82],["마쓰모토 고","LF",84],["이소바타 료타","CF",84],["만나미 주세이","RF",87],["레이예스","DH",88]]},
+{id:"M",name:"지바 롯데 마린스",short:"롯데",league:"퍼시픽",color:"#e5e7eb",players:[["사사키 로키","P",92],["다네이치 아쓰키","P",86],["마스다 나오야","P",85],["사토 도시야","C",84],["소토","1B",87],["후지와라 교타","2B",84],["야스다 히사노리","3B",84],["고가 유다이","SS",83],["오카 히로미","LF",85],["다카베 아키토","CF",83],["야마구치 고키","RF",85],["폴랑코","DH",87]]},
+{id:"E",name:"도호쿠 라쿠텐 골든이글스",short:"라쿠텐",league:"퍼시픽",color:"#b91c1c",players:[["다나카 마사히로","P",86],["노리모토 다카히로","P",86],["마쓰이 유키","P",85],["오타 히카루","C",83],["아사무라 히데토","1B",88],["고부카타 히로토","2B",84],["스즈키 다이치","3B",85],["무라바야시 이쓰키","SS",84],["다쓰미 료스케","LF",84],["오고 유야","CF",83],["시마우치 히로아키","RF",85],["프랑코","DH",84]]},
+{id:"B",name:"오릭스 버펄로스",short:"오릭스",league:"퍼시픽",color:"#0f766e",players:[["미야기 히로야","P",89],["야마시타 슌페이타","P",88],["히라노 요시히사","P",85],["모리 도모야","C",85],["도노사키 슈","1B",85],["니시노 마사히로","2B",84],["무네 유마","3B",87],["구레바야시 고타로","SS",85],["스기모토 유타로","LF",86],["나카가와 게이타","CF",84],["니시카와 료마","RF",87],["세데뇨","DH",85]]},
+{id:"L",name:"사이타마 세이부 라이온스",short:"세이부",league:"퍼시픽",color:"#60a5fa",players:[["이마이 다쓰야","P",89],["다카하시 고나","P",87],["마스다 다쓰시","P",84],["후루이치 겐야","C",82],["다키자와 나쓰오","1B",83],["다키나카 료스케","2B",83],["사토 류세이","3B",84],["겐타 소스케","SS",86],["니시카와 마나야","LF",84],["하세가와 신야","CF",83],["기시다 다쓰키","RF",82],["아기라르","DH",85]]}];
+const SLOTS=["P","C","1B","2B","3B","SS","LF","CF","RF","DH"];
+const ODDS=[["SSR",5],["SR",20],["R",45],["N",30]];
+function gradeOf(ovr){return ovr>=90?"SSR":ovr>=86?"SR":ovr>=84?"R":"N"}
+const PLAYERS={};TEAMS.forEach(t=>t.players.forEach((p,i)=>{const id=t.id+"-"+i;PLAYERS[id]={id,name:p[0],pos:p[1],ovr:p[2],team:t.id,teamName:t.name,color:t.color,grade:gradeOf(p[2])}}));
+function eff(id,lv){const p=PLAYERS[id],b=(lv||0)*2;const h=[...id].reduce((a,c)=>a+c.charCodeAt(0),0);
+ return {...p,lv:lv||0,ovr:p.ovr+b,bat:p.ovr+b+((h%7)-3),pow:p.ovr+b+(((h>>2)%9)-4),spd:70+((h>>3)%28)+b,def:p.ovr+b+(((h>>4)%7)-3),pit:p.ovr+b+((h%5)-2),ctl:72+((h>>5)%24)+b,sta:74+((h>>6)%22)+b}}
+</script><script src="app.js"></script>
+</body></html>
