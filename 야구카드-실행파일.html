@@ -1,22 +1,35 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NPB 카드 베이스볼</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Noto Sans KR',sans-serif;background:#071522;color:#eef6ff}
-header{position:sticky;top:0;z-index:5;background:linear-gradient(90deg,#0b2a4a,#123f6e);padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 2px 12px #0008}
-h1{font-size:19px;margin:0}.pill{background:#ffffff22;border:1px solid #ffffff44;padding:5px 10px;border-radius:99px;font-size:13px}
-nav{display:flex;gap:6px;padding:10px;flex-wrap:wrap}button{background:#1769c2;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}button:disabled{opacity:.45}button.gold{background:linear-gradient(180deg,#f6c453,#d9930d);color:#231600}button.ghost{background:#ffffff1c;border:1px solid #ffffff33}button.on{background:#e8f3ff;color:#0b2a4a}
-main{padding:0 12px 90px;max-width:1100px;margin:auto}.panel{background:#0d243d;border:1px solid #ffffff22;border-radius:16px;padding:14px;margin:10px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.card{border-radius:14px;padding:10px;min-height:150px;position:relative;overflow:hidden;border:2px solid #fff3;background:linear-gradient(160deg,var(--c),#101c2b 72%)}
-.card .grade{font-weight:900;letter-spacing:1px}.SSR{border-color:#ffd34d;box-shadow:0 0 16px #ffd34d66}.SR{border-color:#c084fc}.R{border-color:#60a5fa}.card b{font-size:16px}.small{font-size:12px;opacity:.88}.ovr{position:absolute;right:10px;top:8px;font-size:26px;font-weight:900}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Noto Sans KR',sans-serif;background:radial-gradient(1000px 500px at 50% -10%,#16406e,#071522 60%);color:#eef6ff;min-height:100vh}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(90deg,#081f3a,#123f6e 55%,#0b2a4a);padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 2px 14px #000a;border-bottom:2px solid #f6c45355}
+h1{font-size:19px;margin:0;letter-spacing:.5px}.pill{background:#ffffff1c;border:1px solid #ffffff38;padding:5px 10px;border-radius:99px;font-size:13px}
+nav{display:flex;gap:6px;padding:10px;flex-wrap:wrap;max-width:1100px;margin:auto}nav button{flex:1;min-width:86px}
+button{background:linear-gradient(180deg,#1e7ad6,#145da6);color:#fff;border:1px solid #ffffff33;border-radius:11px;padding:10px 14px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px #0006}button:active{transform:translateY(1px)}button:disabled{opacity:.45}button.gold{background:linear-gradient(180deg,#ffd873,#d9930d);color:#231600}button.ghost{background:#ffffff14;border:1px solid #ffffff33;box-shadow:none}button.on{background:#e8f3ff;color:#0b2a4a}
+main{padding:0 12px 90px;max-width:1100px;margin:auto}.panel{background:linear-gradient(180deg,#102c4b,#0b2038);border:1px solid #ffffff24;border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 4px 16px #0007}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
+.card{border-radius:15px;padding:0;min-height:178px;position:relative;overflow:hidden;border:2px solid #94a3b8;background:linear-gradient(165deg,var(--c),#0e1a2a 68%);box-shadow:0 4px 12px #0008}
+.card:before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#ffffff26 45%,transparent 60%);pointer-events:none}
+.card .stripe{height:8px;background:var(--c)}
+.card .body{padding:9px 11px 11px;position:relative}
+.card .grade{display:inline-block;font-weight:900;letter-spacing:1px;font-size:12px;padding:2px 8px;border-radius:99px;background:#0009;border:1px solid #fff5}
+.SSR{border-color:#ffd34d;box-shadow:0 0 18px #ffd34d77}.SSR .grade{color:#ffd34d}.SR{border-color:#c084fc;box-shadow:0 0 12px #c084fc55}.SR .grade{color:#e9d5ff}.R{border-color:#60a5fa}.R .grade{color:#bfdbfe}.N .grade{color:#e2e8f0}
+.card b.name{display:block;font-size:16px;margin:6px 0 1px;text-shadow:0 1px 3px #000}.small{font-size:12px;opacity:.9}.ovr{position:absolute;right:10px;top:14px;font-size:27px;font-weight:900;text-shadow:0 2px 5px #000}
+.avatar{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffffcc,var(--c) 55%,#0b2038);border:2px solid #fff8;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;color:#fff;text-shadow:0 1px 3px #000;margin:4px 0}
+.stat{margin-top:3px}.stat label{display:flex;justify-content:space-between;font-size:11px;opacity:.92}.bar{height:5px;background:#0009;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#f6c453);border-radius:99px}
 input,select{background:#071522;color:#fff;border:1px solid #ffffff44;border-radius:9px;padding:9px;margin:3px}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;border-bottom:1px solid #ffffff1c;text-align:center}td:first-child,th:first-child{text-align:left}
-#log{height:230px;overflow:auto;background:#04101e;border-radius:12px;padding:10px;font-size:13px;line-height:1.55}
-.diamond{position:relative;height:230px;background:radial-gradient(circle at 50% 85%,#2e7d46 0 34%,#1d5c35 35% 58%,#17452a);border-radius:16px;overflow:hidden}
-.base{position:absolute;width:54px;text-align:center;font-size:11px;background:#0009;border-radius:9px;padding:4px}.base.occ{background:#f6c453;color:#231600;font-weight:800}
-#b2{left:calc(50% - 27px);top:18px}#b3{left:8%;top:105px}#b1{right:8%;top:105px}#home{left:calc(50% - 27px);bottom:12px}#mound{left:calc(50% - 45px);top:105px;width:90px}
-.defpos{position:absolute;font-size:10px;background:#ffffff2b;border-radius:99px;padding:2px 6px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.muted{opacity:.75;font-size:13px}.big{font-size:22px;font-weight:900}
-.modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:20;padding:16px}.modal .box{background:#0d243d;border-radius:18px;padding:20px;max-width:520px;width:100%;max-height:88vh;overflow:auto}
-@media(max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}button{padding:9px 11px}}
+table.board{background:#04101e;border:2px solid #f6c45366;border-radius:12px;overflow:hidden;font-variant-numeric:tabular-nums}table.board th{background:#123f6e;color:#ffd873}table.board td.rhe{font-weight:900;color:#ffd873;background:#ffffff10}
+#log{height:230px;overflow:auto;background:#04101e;border:1px solid #ffffff22;border-radius:12px;padding:10px;font-size:13px;line-height:1.55}
+.diamond{position:relative;height:260px;background:radial-gradient(circle at 50% 88%,#c99a5b 0 9%,transparent 10%),repeating-linear-gradient(90deg,#256b3f 0 46px,#1f5f37 46px 92px);border:2px solid #ffffff33;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 40px #0009}
+.diamond:before{content:"";position:absolute;left:50%;top:52%;width:150px;height:150px;transform:translate(-50%,-50%) rotate(45deg);background:#b9834f;border:3px solid #fff8;border-radius:8px;opacity:.92}
+.diamond:after{content:"";position:absolute;left:50%;top:52%;width:96px;height:96px;transform:translate(-50%,-50%) rotate(45deg);background:#2e7d46;border-radius:6px}
+.base{position:absolute;z-index:2;width:58px;text-align:center;font-size:11px;background:#04101ed9;border:1px solid #fff6;border-radius:9px;padding:4px}.base.occ{background:#f6c453;color:#231600;font-weight:800;box-shadow:0 0 12px #f6c453aa}
+#b2{left:calc(50% - 29px);top:16px}#b3{left:9%;top:112px}#b1{right:9%;top:112px}#home{left:calc(50% - 29px);bottom:10px}#mound{left:calc(50% - 45px);top:112px;width:90px}
+.defpos{position:absolute;z-index:2;font-size:10px;font-weight:700;background:#04101eb3;border:1px solid #fff5;border-radius:99px;padding:2px 7px}
+.count{display:inline-flex;gap:3px;vertical-align:middle}.dot{width:11px;height:11px;border-radius:50%;background:#334155;border:1px solid #fff6}.dot.b{background:#22c55e}.dot.s{background:#facc15}.dot.o{background:#ef4444}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.muted{opacity:.78;font-size:13px}.big{font-size:22px;font-weight:900}
+.modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:20;padding:16px}.modal .box{background:linear-gradient(180deg,#123152,#0b2038);border:1px solid #f6c45366;border-radius:18px;padding:20px;max-width:560px;width:100%;max-height:88vh;overflow:auto}
+@media(max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}button{padding:9px 10px}nav button{min-width:70px;font-size:13px}}
 </style></head><body>
 <header><h1>⚾ NPB 카드 베이스볼</h1><span class="pill" id="who">게스트(로컬)</span><span class="pill">🪙 <b id="coins">0</b></span><span class="pill">💎 <b id="gems">0</b></span><span class="pill" id="srv">서버 확인 중…</span></header>
 <nav id="tabs"></nav><main id="app"></main>
@@ -61,9 +74,10 @@ async function api(path,method,body){const r=await fetch(API+path,{method:method
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j}
 async function checkServer(){try{const j=await api("/api/health");serverOk=true;$("#srv").textContent="서버 연결됨";if(token){const me=await api("/api/me");S=me.state;userName=me.username;localStorage.setItem("bb_state",JSON.stringify(S))}}catch(e){serverOk=false;$("#srv").textContent="로컬 모드(서버 없음)";if(!API)$("#srv").textContent="로컬 모드"}render()}
 function owned(id){return S.cards[id]} function lv(id){return S.cards[id]?S.cards[id].lv:0}
-function cardHTML(id,extra){const p=eff(id,lv(id)),c=S.cards[id];return `<div class="card ${p.grade}" style="--c:${p.color}"><div class="ovr">${p.ovr}</div><div class="grade">${p.grade} ${p.pos}${p.lv?" +"+p.lv:""}</div><b>${esc(p.name)}</b><div class="small">${esc(p.teamName)}</div><div class="small">${p.pos==="P"?`구위 ${p.pit} 제구 ${p.ctl} 체력 ${p.sta}`:`타격 ${p.bat} 파워 ${p.pow} 주력 ${p.spd} 수비 ${p.def}`}</div>${c?`<div class="small">보유 ${c.n}장</div>`:""}${extra||""}</div>`}
+function cardHTML(id,extra){const p=eff(id,lv(id)),c=S.cards[id];const stats=p.pos==="P"?[["구위",p.pit],["제구",p.ctl],["체력",p.sta]]:[["타격",p.bat],["파워",p.pow],["주력",p.spd],["수비",p.def]];
+ return `<div class="card ${p.grade}" style="--c:${p.color}"><div class="stripe"></div><div class="body"><div class="ovr">${p.ovr}</div><span class="grade">${p.grade} · ${p.pos}${p.lv?" +"+p.lv:""}</span><div class="avatar">${esc(p.name.slice(0,1))}</div><b class="name">${esc(p.name)}</b><div class="small">⚾ ${esc(p.teamName)}</div>${stats.map(s=>`<div class="stat"><label><span>${s[0]}</span><span>${s[1]}</span></label><div class="bar"><i style="width:${Math.min(100,s[1])}%"></i></div></div>`).join("")}${c?`<div class="small">보유 ${c.n}장</div>`:""}${extra||""}</div></div>`}
 function renderHead(){$("#coins").textContent=S.coins.toLocaleString();$("#gems").textContent=S.gems.toLocaleString();$("#who").textContent=userName?("👤 "+userName):"게스트(로컬)"}
-const TABS=[["home","홈"],["gacha","카드 뽑기"],["deck","덱/라인업"],["game","경기"],["season","시즌 순위"],["shop","상점/광고"],["account","계정"]];
+const TABS=[["home","🏠 홈"],["gacha","🃏 카드 뽑기"],["deck","📋 덱/라인업"],["game","⚾ 경기"],["season","🏆 시즌 순위"],["shop","🛒 상점/광고"],["account","👤 계정"]];
 function render(){renderHead();$("#tabs").innerHTML=TABS.map(t=>`<button class="${tab===t[0]?"on":""}" onclick="go('${t[0]}')">${t[1]}</button>`).join("");
  ({home:vHome,gacha:vGacha,deck:vDeck,game:vGame,season:vSeason,shop:vShop,account:vAccount}[tab])()}
 function go(t){tab=t;render()}
@@ -215,15 +229,15 @@ function finish(){match.over=true;const u=match.user.score,o=match.opp.score;
  modal(`<h3>경기 종료 ${u} - ${o} ${res}</h3><p>보상 🪙${reward}${u>o?" · 💎20":""}</p><button class="gold" onclick="closeModal();go('season')">시즌 순위 보기</button>`)}
 // ===== 화면 =====
 function scoreboard(){const n=Math.max(9,match.line.user.length,match.line.opp.length);
- const row=(label,arr,side)=>`<tr><td>${label}</td>${Array.from({length:n},(_,i)=>`<td>${arr[i]!==undefined?arr[i]:(match.inning===i+1&&!match.over?match.cur[side]:"-")}</td>`).join("")}<td><b>${side==="user"?match.user.score:match.opp.score}</b></td><td>${side==="user"?match.user.hits:match.opp.hits}</td><td>${side==="user"?match.user.err:match.opp.err}</td></tr>`;
- return `<table><tr><th>팀</th>${Array.from({length:n},(_,i)=>`<th>${i+1}</th>`).join("")}<th>R</th><th>H</th><th>E</th></tr>
+ const row=(label,arr,side)=>`<tr><td>${label}</td>${Array.from({length:n},(_,i)=>`<td>${arr[i]!==undefined?arr[i]:(match.inning===i+1&&!match.over?match.cur[side]:"-")}</td>`).join("")}<td class="rhe">${side==="user"?match.user.score:match.opp.score}</td><td class="rhe">${side==="user"?match.user.hits:match.opp.hits}</td><td class="rhe">${side==="user"?match.user.err:match.opp.err}</td></tr>`;
+ return `<table class="board"><tr><th>팀</th>${Array.from({length:n},(_,i)=>`<th>${i+1}</th>`).join("")}<th>R</th><th>H</th><th>E</th></tr>
  ${row("내 팀",match.line.user,"user")}${row(esc(match.opp.name),match.line.opp,"opp")}</table>`}
 function vGame(){if(!match)newMatch();const b=curBatter(),p=curPitcher(),bat=batSide(),def=defSide();
  const bench=Object.keys(S.cards).filter(id=>PLAYERS[id].pos!=="P"&&!match.user.order.includes(id));
  const relievers=Object.keys(S.cards).filter(id=>PLAYERS[id].pos==="P"&&!match.user.usedPitchers.has(id));
  const defPos=Object.entries(def.deck).filter(([s])=>s!=="DH").map(([s,id])=>`${s} ${PLAYERS[id].name}`).join(" · ");
  $("#app").innerHTML=`<div class="panel"><div class="row"><b class="big">${match.inning}회${match.half==="top"?"초":"말"} · ${match.outs}아웃</b>
- <span class="pill">카운트 ${match.balls}B ${match.strikes}S</span><span class="pill">타자 ${esc(PLAYERS[b].name)} (${PLAYERS[b].pos})</span>
+ <span class="pill">카운트 <span class="count">${[0,1,2,3].map(i=>`<i class="dot ${i<match.balls?"b":""}"></i>`).join("")}</span> ${match.balls}B <span class="count">${[0,1,2].map(i=>`<i class="dot ${i<match.strikes?"s":""}"></i>`).join("")}</span> ${match.strikes}S · 아웃 <span class="count">${[0,1,2].map(i=>`<i class="dot ${i<match.outs?"o":""}"></i>`).join("")}</span></span><span class="pill">타자 ${esc(PLAYERS[b].name)} (${PLAYERS[b].pos})</span>
  <span class="pill">투수 ${esc(PLAYERS[p].name)} ${def.pitchCount}구</span></div>${scoreboard()}
  <div class="diamond">
   <div class="base ${match.bases[1]?"occ":""}" id="b2">2루<br>${match.bases[1]?esc(PLAYERS[match.bases[1]].name):""}</div>
@@ -250,7 +264,7 @@ function vGame(){if(!match)newMatch();const b=curBatter(),p=curPitcher(),bat=bat
 function renderGame(){if(tab==="game")vGame();renderHead()}
 function statsTable(){const rows=Object.entries(S.stats).filter(([,s])=>s.pa||s.ipOuts).sort((a,b)=>b[1].pa-a[1].pa).slice(0,20);
  if(!rows.length)return `<p class="muted">아직 기록이 없어요.</p>`;
- return `<table><tr><th>선수</th><th>타율</th><th>안타</th><th>홈런</th><th>타점</th><th>도루</th><th>이닝</th><th>탈삼진</th><th>승</th><th>패</th><th>세이브</th></tr>
+ return `<table class="board"><tr><th>선수</th><th>타율</th><th>안타</th><th>홈런</th><th>타점</th><th>도루</th><th>이닝</th><th>탈삼진</th><th>승</th><th>패</th><th>세이브</th></tr>
  ${rows.map(([id,s])=>`<tr><td>${esc(PLAYERS[id].name)}</td><td>${s.ab?(s.h/s.ab).toFixed(3).slice(1):"-"}</td><td>${s.h}</td><td>${s.hr}</td><td>${s.rbi}</td><td>${s.sb}</td><td>${Math.floor(s.ipOuts/3)}.${s.ipOuts%3}</td><td>${s.kp}</td><td>${s.w}</td><td>${s.l}</td><td>${s.sv}</td></tr>`).join("")}</table>`}
 function vSeason(){const rows=[{name:"내 팀 ⭐",w:S.season.w,l:S.season.l,d:S.season.d},
  ...TEAMS.map(t=>({name:t.name,...(S.season.table[t.id]||{w:0,l:0,d:0})}))].sort((a,b)=>b.w-a.w||a.l-b.l);

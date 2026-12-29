@@ -16,9 +16,10 @@ async function api(path,method,body){const r=await fetch(API+path,{method:method
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j}
 async function checkServer(){try{const j=await api("/api/health");serverOk=true;$("#srv").textContent="서버 연결됨";if(token){const me=await api("/api/me");S=me.state;userName=me.username;localStorage.setItem("bb_state",JSON.stringify(S))}}catch(e){serverOk=false;$("#srv").textContent="로컬 모드(서버 없음)";if(!API)$("#srv").textContent="로컬 모드"}render()}
 function owned(id){return S.cards[id]} function lv(id){return S.cards[id]?S.cards[id].lv:0}
-function cardHTML(id,extra){const p=eff(id,lv(id)),c=S.cards[id];return `<div class="card ${p.grade}" style="--c:${p.color}"><div class="ovr">${p.ovr}</div><div class="grade">${p.grade} ${p.pos}${p.lv?" +"+p.lv:""}</div><b>${esc(p.name)}</b><div class="small">${esc(p.teamName)}</div><div class="small">${p.pos==="P"?`구위 ${p.pit} 제구 ${p.ctl} 체력 ${p.sta}`:`타격 ${p.bat} 파워 ${p.pow} 주력 ${p.spd} 수비 ${p.def}`}</div>${c?`<div class="small">보유 ${c.n}장</div>`:""}${extra||""}</div>`}
+function cardHTML(id,extra){const p=eff(id,lv(id)),c=S.cards[id];const stats=p.pos==="P"?[["구위",p.pit],["제구",p.ctl],["체력",p.sta]]:[["타격",p.bat],["파워",p.pow],["주력",p.spd],["수비",p.def]];
+ return `<div class="card ${p.grade}" style="--c:${p.color}"><div class="stripe"></div><div class="body"><div class="ovr">${p.ovr}</div><span class="grade">${p.grade} · ${p.pos}${p.lv?" +"+p.lv:""}</span><div class="avatar">${esc(p.name.slice(0,1))}</div><b class="name">${esc(p.name)}</b><div class="small">⚾ ${esc(p.teamName)}</div>${stats.map(s=>`<div class="stat"><label><span>${s[0]}</span><span>${s[1]}</span></label><div class="bar"><i style="width:${Math.min(100,s[1])}%"></i></div></div>`).join("")}${c?`<div class="small">보유 ${c.n}장</div>`:""}${extra||""}</div></div>`}
 function renderHead(){$("#coins").textContent=S.coins.toLocaleString();$("#gems").textContent=S.gems.toLocaleString();$("#who").textContent=userName?("👤 "+userName):"게스트(로컬)"}
-const TABS=[["home","홈"],["gacha","카드 뽑기"],["deck","덱/라인업"],["game","경기"],["season","시즌 순위"],["shop","상점/광고"],["account","계정"]];
+const TABS=[["home","🏠 홈"],["gacha","🃏 카드 뽑기"],["deck","📋 덱/라인업"],["game","⚾ 경기"],["season","🏆 시즌 순위"],["shop","🛒 상점/광고"],["account","👤 계정"]];
 function render(){renderHead();$("#tabs").innerHTML=TABS.map(t=>`<button class="${tab===t[0]?"on":""}" onclick="go('${t[0]}')">${t[1]}</button>`).join("");
  ({home:vHome,gacha:vGacha,deck:vDeck,game:vGame,season:vSeason,shop:vShop,account:vAccount}[tab])()}
 function go(t){tab=t;render()}
@@ -170,15 +171,15 @@ function finish(){match.over=true;const u=match.user.score,o=match.opp.score;
  modal(`<h3>경기 종료 ${u} - ${o} ${res}</h3><p>보상 🪙${reward}${u>o?" · 💎20":""}</p><button class="gold" onclick="closeModal();go('season')">시즌 순위 보기</button>`)}
 // ===== 화면 =====
 function scoreboard(){const n=Math.max(9,match.line.user.length,match.line.opp.length);
- const row=(label,arr,side)=>`<tr><td>${label}</td>${Array.from({length:n},(_,i)=>`<td>${arr[i]!==undefined?arr[i]:(match.inning===i+1&&!match.over?match.cur[side]:"-")}</td>`).join("")}<td><b>${side==="user"?match.user.score:match.opp.score}</b></td><td>${side==="user"?match.user.hits:match.opp.hits}</td><td>${side==="user"?match.user.err:match.opp.err}</td></tr>`;
- return `<table><tr><th>팀</th>${Array.from({length:n},(_,i)=>`<th>${i+1}</th>`).join("")}<th>R</th><th>H</th><th>E</th></tr>
+ const row=(label,arr,side)=>`<tr><td>${label}</td>${Array.from({length:n},(_,i)=>`<td>${arr[i]!==undefined?arr[i]:(match.inning===i+1&&!match.over?match.cur[side]:"-")}</td>`).join("")}<td class="rhe">${side==="user"?match.user.score:match.opp.score}</td><td class="rhe">${side==="user"?match.user.hits:match.opp.hits}</td><td class="rhe">${side==="user"?match.user.err:match.opp.err}</td></tr>`;
+ return `<table class="board"><tr><th>팀</th>${Array.from({length:n},(_,i)=>`<th>${i+1}</th>`).join("")}<th>R</th><th>H</th><th>E</th></tr>
  ${row("내 팀",match.line.user,"user")}${row(esc(match.opp.name),match.line.opp,"opp")}</table>`}
 function vGame(){if(!match)newMatch();const b=curBatter(),p=curPitcher(),bat=batSide(),def=defSide();
  const bench=Object.keys(S.cards).filter(id=>PLAYERS[id].pos!=="P"&&!match.user.order.includes(id));
  const relievers=Object.keys(S.cards).filter(id=>PLAYERS[id].pos==="P"&&!match.user.usedPitchers.has(id));
  const defPos=Object.entries(def.deck).filter(([s])=>s!=="DH").map(([s,id])=>`${s} ${PLAYERS[id].name}`).join(" · ");
  $("#app").innerHTML=`<div class="panel"><div class="row"><b class="big">${match.inning}회${match.half==="top"?"초":"말"} · ${match.outs}아웃</b>
- <span class="pill">카운트 ${match.balls}B ${match.strikes}S</span><span class="pill">타자 ${esc(PLAYERS[b].name)} (${PLAYERS[b].pos})</span>
+ <span class="pill">카운트 <span class="count">${[0,1,2,3].map(i=>`<i class="dot ${i<match.balls?"b":""}"></i>`).join("")}</span> ${match.balls}B <span class="count">${[0,1,2].map(i=>`<i class="dot ${i<match.strikes?"s":""}"></i>`).join("")}</span> ${match.strikes}S · 아웃 <span class="count">${[0,1,2].map(i=>`<i class="dot ${i<match.outs?"o":""}"></i>`).join("")}</span></span><span class="pill">타자 ${esc(PLAYERS[b].name)} (${PLAYERS[b].pos})</span>
  <span class="pill">투수 ${esc(PLAYERS[p].name)} ${def.pitchCount}구</span></div>${scoreboard()}
  <div class="diamond">
   <div class="base ${match.bases[1]?"occ":""}" id="b2">2루<br>${match.bases[1]?esc(PLAYERS[match.bases[1]].name):""}</div>
@@ -205,7 +206,7 @@ function vGame(){if(!match)newMatch();const b=curBatter(),p=curPitcher(),bat=bat
 function renderGame(){if(tab==="game")vGame();renderHead()}
 function statsTable(){const rows=Object.entries(S.stats).filter(([,s])=>s.pa||s.ipOuts).sort((a,b)=>b[1].pa-a[1].pa).slice(0,20);
  if(!rows.length)return `<p class="muted">아직 기록이 없어요.</p>`;
- return `<table><tr><th>선수</th><th>타율</th><th>안타</th><th>홈런</th><th>타점</th><th>도루</th><th>이닝</th><th>탈삼진</th><th>승</th><th>패</th><th>세이브</th></tr>
+ return `<table class="board"><tr><th>선수</th><th>타율</th><th>안타</th><th>홈런</th><th>타점</th><th>도루</th><th>이닝</th><th>탈삼진</th><th>승</th><th>패</th><th>세이브</th></tr>
  ${rows.map(([id,s])=>`<tr><td>${esc(PLAYERS[id].name)}</td><td>${s.ab?(s.h/s.ab).toFixed(3).slice(1):"-"}</td><td>${s.h}</td><td>${s.hr}</td><td>${s.rbi}</td><td>${s.sb}</td><td>${Math.floor(s.ipOuts/3)}.${s.ipOuts%3}</td><td>${s.kp}</td><td>${s.w}</td><td>${s.l}</td><td>${s.sv}</td></tr>`).join("")}</table>`}
 function vSeason(){const rows=[{name:"내 팀 ⭐",w:S.season.w,l:S.season.l,d:S.season.d},
  ...TEAMS.map(t=>({name:t.name,...(S.season.table[t.id]||{w:0,l:0,d:0})}))].sort((a,b)=>b.w-a.w||a.l-b.l);
