@@ -30,10 +30,19 @@ table.board{background:#04101e;border:2px solid #f6c45366;border-radius:12px;ove
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.muted{opacity:.78;font-size:13px}.big{font-size:22px;font-weight:900}
 .modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:20;padding:16px}.modal .box{background:linear-gradient(180deg,#123152,#0b2038);border:1px solid #f6c45366;border-radius:18px;padding:20px;max-width:560px;width:100%;max-height:88vh;overflow:auto}
 @media(max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}button{padding:9px 10px}nav button{min-width:70px;font-size:13px}}
+
+/* 가로 고정 무대 */
+html,body{height:100%;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center center;background:radial-gradient(1000px 500px at 50% -10%,#16406e,#071522 60%);display:flex;flex-direction:column;overflow:hidden}
+#stage header{position:static;flex:0 0 auto}
+#stage nav{flex:0 0 auto;width:100%}
+#stage main{flex:1 1 auto;overflow-y:auto;width:100%;max-width:none;padding-bottom:24px}
+#stage .modal{position:absolute}
+.grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 </style></head><body>
-<header><h1>⚾ NPB 카드 베이스볼</h1><span class="pill" id="who">게스트(로컬)</span><span class="pill">🪙 <b id="coins">0</b></span><span class="pill">💎 <b id="gems">0</b></span><span class="pill" id="srv">서버 확인 중…</span></header>
+<div id="stage"><header><h1>⚾ NPB 카드 베이스볼</h1><span class="pill" id="who">게스트(로컬)</span><span class="pill">🪙 <b id="coins">0</b></span><span class="pill">💎 <b id="gems">0</b></span><span class="pill" id="srv">서버 확인 중…</span></header>
 <nav id="tabs"></nav><main id="app"></main>
-<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div></div>
 <script>
 "use strict";
 const TEAMS=[
@@ -55,5 +64,11 @@ function gradeOf(ovr){return ovr>=90?"SSR":ovr>=86?"SR":ovr>=84?"R":"N"}
 const PLAYERS={};TEAMS.forEach(t=>t.players.forEach((p,i)=>{const id=t.id+"-"+i;PLAYERS[id]={id,name:p[0],pos:p[1],ovr:p[2],team:t.id,teamName:t.name,color:t.color,grade:gradeOf(p[2])}}));
 function eff(id,lv){const p=PLAYERS[id],b=(lv||0)*2;const h=[...id].reduce((a,c)=>a+c.charCodeAt(0),0);
  return {...p,lv:lv||0,ovr:p.ovr+b,bat:p.ovr+b+((h%7)-3),pow:p.ovr+b+(((h>>2)%9)-4),spd:70+((h>>3)%28)+b,def:p.ovr+b+(((h>>4)%7)-3),pit:p.ovr+b+((h%5)-2),ctl:72+((h>>5)%24)+b,sta:74+((h>>6)%22)+b}}
-</script><script src="app.js"></script>
+</script><script>
+function fitStage(){var vw=innerWidth,vh=innerHeight,port=vh>vw;
+ var s=port?Math.min(vh/1280,vw/720):Math.min(vw/1280,vh/720);
+ document.getElementById("stage").style.transform="translate(-50%,-50%) rotate("+(port?90:0)+"deg) scale("+s+")";}
+addEventListener("resize",fitStage);addEventListener("orientationchange",fitStage);fitStage();
+</script>
+<script src="app.js"></script>
 </body></html>
