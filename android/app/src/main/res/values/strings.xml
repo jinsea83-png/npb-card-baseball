@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">스타디움 나이트 카드 베이스볼</string>
+    <string name="title_activity_main">스타디움 나이트 카드 베이스볼</string>
+    <string name="package_name">com.jinsea.npbcardbaseball</string>
+    <string name="custom_url_scheme">com.jinsea.npbcardbaseball</string>
+</resources>

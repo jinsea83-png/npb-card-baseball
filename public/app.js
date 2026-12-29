@@ -1,248 +1,844 @@
 "use strict";
-const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const API=(location.protocol.startsWith("http")?location.origin:"") ;
-let token=localStorage.getItem("bb_token")||"", userName=localStorage.getItem("bb_user")||"", serverOk=false, tab="home", match=null, selSlot=null;
+/* ===== STADIUM NIGHT CARD BASEBALL — client app ===== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const API=(location.protocol.startsWith("http")?location.origin:"");
+const PITY_MAX=30, AD_DAILY_LIMIT=5;
+const SLOT_ORDER=["P","C","1B","2B","3B","SS","LF","CF","RF","DH"];
+const SLOT_POS={LF:[130,78],CF:[420,22],RF:[710,78],SS:[282,218],"2B":[558,218],"3B":[96,320],"1B":[744,320],P:[420,330],C:[420,466],DH:[24,458]};
+const PRODUCTS=[
+  {id:"gems_60",name:"보석 60개",price:1100,gems:60,icon:"gem"},
+  {id:"gems_330",name:"보석 330개",price:5500,gems:330,icon:"gem"},
+  {id:"gems_760",name:"보석 760개",price:11000,gems:760,icon:"gem"},
+  {id:"starter",name:"스타터 패키지",price:3300,gems:600,coins:10000,icon:"chest",limit:true}
+];
+const SCREEN_TITLE={gacha:"카드 뽑기",deck:"덱 / 라인업",game:"경기",hub:"시즌 · 상점"};
+
+let token=localStorage.getItem("bb_token")||"", userName=localStorage.getItem("bb_user")||"";
+let serverOk=false, tab="home", hubFocus="season", hubSeasonTab="rank", match=null, selSlot=null;
+let fastSim=false, titleEntered=false, modalOpen=false, toastTimer=null, adRingTimer=null, revealTimer=null;
+let resultReturn=null, resultState=null, settingsView="main", drawing=false;
+let bgm=null, bgmWanted=false;
+
+/* ===== state ===== */
+function todayKey(){return new Date(Date.now()+9*3600*1000).toISOString().slice(0,10)}
 function starter(){const ids=Object.keys(PLAYERS);const cards={};
- // 포지션별로 1장씩 + 투수 4장 보장 지급
- SLOTS.forEach(s=>{const pool=ids.filter(id=>PLAYERS[id].pos===s);const id=pool[Math.floor(Math.random()*pool.length)];cards[id]={n:1,lv:0}});
- ids.filter(id=>PLAYERS[id].pos==="P"&&!cards[id]).sort(()=>Math.random()-.5).slice(0,4).forEach(id=>cards[id]={n:1,lv:0});
- ids.filter(id=>PLAYERS[id].pos!=="P"&&!cards[id]).sort(()=>Math.random()-.5).slice(0,3).forEach(id=>cards[id]={n:1,lv:0});
- const table={};TEAMS.forEach(t=>table[t.id]={w:0,l:0,d:0});
- return {coins:5000,gems:600,cards,deck:{},season:{game:1,w:0,l:0,d:0,table},stats:{},pity:0}}
-let S; try{S=JSON.parse(localStorage.getItem("bb_state"))||starter()}catch(e){S=starter()}
-if(!S.season)S=starter();
+  SLOT_ORDER.forEach(s=>{const pool=ids.filter(id=>PLAYERS[id].pos===s);const id=pool[Math.floor(Math.random()*pool.length)];cards[id]={n:1,lv:0}});
+  ids.filter(id=>PLAYERS[id].pos==="P"&&!cards[id]).sort(()=>Math.random()-.5).slice(0,4).forEach(id=>cards[id]={n:1,lv:0});
+  ids.filter(id=>PLAYERS[id].pos!=="P"&&!cards[id]).sort(()=>Math.random()-.5).slice(0,3).forEach(id=>cards[id]={n:1,lv:0});
+  const table={};TEAMS.forEach(t=>table[t.id]={w:0,l:0,d:0});
+  return {coins:5000,gems:600,cards,deck:{},season:{game:1,w:0,l:0,d:0,table},stats:{},pity:0,
+    adDate:todayKey(),adCount:0,starterUsed:false,settings:{bgm:false,sfx:false}}}
+function normalize(st){
+  if(!st||typeof st!=="object"||!st.season||!st.cards) st=starter();
+  if(!st.stats)st.stats={}; if(!st.deck)st.deck={};
+  st.coins=Number(st.coins)||0; st.gems=Number(st.gems)||0; st.pity=Number(st.pity)||0;
+  if(typeof st.adCount!=="number")st.adCount=0;
+  if(typeof st.starterUsed!=="boolean")st.starterUsed=false;
+  if(!st.settings)st.settings={bgm:false,sfx:false};
+  if(st.adDate!==todayKey()){st.adDate=todayKey();st.adCount=0}
+  return st;
+}
+let S; try{S=normalize(JSON.parse(localStorage.getItem("bb_state"))||null)}catch(e){S=normalize(null)}
+
+function owned(id){return S.cards[id]}
+function lv(id){return S.cards[id]?S.cards[id].lv:0}
+function teamOf(id){return TEAMS.find(t=>t.id===PLAYERS[id].team)}
+/* 선수 144명 1:1 고유 얼굴: PLAYERS 순서 = 초상화 번호 1..144 (중복 0, 포지션별 전용 사진) */
+const BUST_BY_ID={}; Object.keys(PLAYERS).forEach((id,i)=>{BUST_BY_ID[id]=i+1});
+function bustRole(pos){return pos==="P"?"P":pos==="C"?"C":"F"}
+function bustOf(id){return BUST_BY_ID[id]||1}
+function icGen(name,cls){return `<span class="ic-gen ${name}${cls?" "+cls:""}"></span>`}
+function ic(name,cls){return `<svg class="${cls||"ic"}" aria-hidden="true"><use href="#ic-${name}"/></svg>`}
+function ic(name,cls){return `<svg class="${cls||"ic"}" aria-hidden="true"><use href="#ic-${name}"/></svg>`}
+function emblem(tid){const t=TEAMS.find(x=>x.id===tid);return `<svg class="emblem" aria-hidden="true" style="color:${t?t.color:"#fff"}"><use href="#emblem-${tid}"/></svg>`}
+function gradeColor(g){return {SSR:"#FFD34D",SR:"#C084FC",R:"#60A5FA",N:"#CBD5E1"}[g]||"#fff"}
+function statsOf(p){return p.pos==="P"?[["구위",p.pit],["제구",p.ctl],["체력",p.sta]]:[["타격",p.bat],["파워",p.pow],["주력",p.spd],["수비",p.def]]}
 function save(){localStorage.setItem("bb_state",JSON.stringify(S));renderHead();if(token&&serverOk)api("/api/state","PUT",{state:S}).catch(()=>{})}
 async function api(path,method,body){const r=await fetch(API+path,{method:method||"GET",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:body?JSON.stringify(body):undefined});
- const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j}
-async function checkServer(){try{const j=await api("/api/health");serverOk=true;$("#srv").textContent="서버 연결됨";if(token){const me=await api("/api/me");S=me.state;userName=me.username;localStorage.setItem("bb_state",JSON.stringify(S))}}catch(e){serverOk=false;$("#srv").textContent="로컬 모드(서버 없음)";if(!API)$("#srv").textContent="로컬 모드"}render()}
-function owned(id){return S.cards[id]} function lv(id){return S.cards[id]?S.cards[id].lv:0}
-function cardHTML(id,extra){const p=eff(id,lv(id)),c=S.cards[id];const stats=p.pos==="P"?[["구위",p.pit],["제구",p.ctl],["체력",p.sta]]:[["타격",p.bat],["파워",p.pow],["주력",p.spd],["수비",p.def]];
- return `<div class="card ${p.grade}" style="--c:${p.color}"><div class="stripe"></div><div class="body"><div class="ovr">${p.ovr}</div><span class="grade">${p.grade} · ${p.pos}${p.lv?" +"+p.lv:""}</span><div class="avatar">${esc(p.name.slice(0,1))}</div><b class="name">${esc(p.name)}</b><div class="small">⚾ ${esc(p.teamName)}</div>${stats.map(s=>`<div class="stat"><label><span>${s[0]}</span><span>${s[1]}</span></label><div class="bar"><i style="width:${Math.min(100,s[1])}%"></i></div></div>`).join("")}${c?`<div class="small">보유 ${c.n}장</div>`:""}${extra||""}</div></div>`}
-function renderHead(){$("#coins").textContent=S.coins.toLocaleString();$("#gems").textContent=S.gems.toLocaleString();$("#who").textContent=userName?("👤 "+userName):"게스트(로컬)"}
-const TABS=[["home","🏠 홈"],["gacha","🃏 카드 뽑기"],["deck","📋 덱/라인업"],["game","⚾ 경기"],["season","🏆 시즌 순위"],["shop","🛒 상점/광고"],["account","👤 계정"]];
-function render(){renderHead();$("#tabs").innerHTML=TABS.map(t=>`<button class="${tab===t[0]?"on":""}" onclick="go('${t[0]}')">${t[1]}</button>`).join("");
- ({home:vHome,gacha:vGacha,deck:vDeck,game:vGame,season:vSeason,shop:vShop,account:vAccount}[tab])()}
-function go(t){tab=t;render()}
-function modal(html){$("#modalBox").innerHTML=html;$("#modal").style.display="flex"} function closeModal(){$("#modal").style.display="none"}
-$("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
-function vHome(){const next=TEAMS[(S.season.game-1)%12];$("#app").innerHTML=`<div class="panel"><div class="big">내 팀 ${S.season.w}승 ${S.season.l}패 ${S.season.d}무</div>
-<p class="muted">보유 카드 ${Object.keys(S.cards).length}종 · 다음 상대 ${next.name} · 시즌 ${S.season.game}경기째</p>
-<div class="row"><button class="gold" onclick="go('game')">경기 시작</button><button onclick="go('gacha')">카드 뽑기</button><button onclick="autoDeck();go('deck')">자동 덱 짜기</button></div>
-<p class="muted">12구단 대표 선수 카드(실사진 없음, 이름·팀·포지션·능력치). 로그인하면 카드·덱·재화·시즌이 서버에 플레이어별로 저장돼요. 서버가 없으면 이 기기에 저장돼요.</p></div>
-<div class="panel"><b>내 라인업</b><div class="grid">${SLOTS.map(s=>S.deck[s]?cardHTML(S.deck[s],`<div class="small">슬롯 ${s}</div>`):`<div class="card"><b>${s}</b><div class="small">비어 있음</div></div>`).join("")}</div></div>`}
-function rollOne(){let r=Math.random()*100,g="N";for(const [name,p] of ODDS){if(r<p){g=name;break}r-=p}
- if(S.pity>=29)g="SSR";const pool=Object.values(PLAYERS).filter(p=>p.grade===g);const p=pool[Math.floor(Math.random()*pool.length)];
- S.pity=g==="SSR"?0:S.pity+1;return p.id}
-async function draw(n){const cost=n===1?60:540;if(S.gems<cost)return alert("보석이 부족해요. 상점/광고에서 충전하세요(테스트).");
- let got=[];try{if(token&&serverOk){const j=await api("/api/gacha","POST",{count:n});S=j.state;got=j.got}else throw 0}
- catch(e){if(token&&serverOk)return alert(e.message);S.gems-=cost;for(let i=0;i<n;i++){const id=rollOne();got.push(id);S.cards[id]=S.cards[id]||{n:0,lv:0};S.cards[id].n++}}
- save();modal(`<h3>뽑기 결과</h3><div class="grid">${got.map(id=>cardHTML(id)).join("")}</div><p><button class="gold" onclick="closeModal();render()">확인</button></p>`);render()}
-function vGacha(){$("#app").innerHTML=`<div class="panel"><div class="big">카드 뽑기</div>
-<p class="muted">확률: SSR 5% · SR 20% · R 45% · N 30% / 30회 천장 SSR 보장 (현재 ${S.pity}/30) / 10연차 SR 이상 1장 보장(서버·로컬 공통 규칙은 천장만 적용)</p>
-<div class="row"><button class="gold" onclick="draw(1)">1회 💎60</button><button class="gold" onclick="draw(10)">10회 💎540</button></div>
-<p class="muted">${token&&serverOk?"서버가 확률·재화를 관리합니다.":"로컬 모드: 이 기기에서 추첨합니다."}</p></div>
-<div class="panel"><b>보유 카드 ${Object.keys(S.cards).length}종</b> <span class="muted">중복 카드는 강화 재료로 써요.</span>
-<div class="grid">${Object.keys(S.cards).sort((a,b)=>eff(b,lv(b)).ovr-eff(a,lv(a)).ovr).map(id=>cardHTML(id,`<div class="row"><button onclick="enhance('${id}')">강화(중복1+🪙500)</button></div>`)).join("")}</div></div>`}
-function enhance(id){const c=S.cards[id];if(!c||c.n<2)return alert("중복 카드가 필요해요");if(S.coins<500)return alert("코인이 부족해요");
- if(c.lv>=5)return alert("최대 +5예요");c.n--;c.lv++;S.coins-=500;save();render();alert(PLAYERS[id].name+" +"+c.lv+" 강화! 능력치 +2")}
-function autoDeck(){const used=new Set();SLOTS.forEach(s=>{const pool=Object.keys(S.cards).filter(id=>!used.has(id)&&(PLAYERS[id].pos===s||(s!=="P"&&PLAYERS[id].pos!=="P")))
- .sort((a,b)=>(PLAYERS[b].pos===s)-(PLAYERS[a].pos===s)||eff(b,lv(b)).ovr-eff(a,lv(a)).ovr);if(pool[0]){S.deck[s]=pool[0];used.add(pool[0])}});save()}
-function vDeck(){if(!Object.keys(S.deck).length)autoDeck();
- $("#app").innerHTML=`<div class="panel"><div class="big">덱 / 라인업</div><p class="muted">슬롯을 누른 뒤 아래 카드를 누르면 교체돼요. 포지션이 다르면 수비 -5 페널티.</p>
- <div class="row"><button class="gold" onclick="autoDeck();render()">자동 편성(최고 능력치)</button></div>
- <div class="grid">${SLOTS.map(s=>`<div onclick="selSlot='${s}';render()" style="cursor:pointer;${selSlot===s?"outline:3px solid #ffd34d;border-radius:14px":""}">${S.deck[s]?cardHTML(S.deck[s],`<div class="small">슬롯 ${s} · 타순 ${SLOTS.indexOf(s)}</div>`):`<div class="card"><b>${s}</b></div>`}</div>`).join("")}</div></div>
- <div class="panel"><b>보유 카드</b> ${selSlot?`<span class="muted">${selSlot} 슬롯에 넣을 카드 선택</span>`:""}
- <div class="grid">${Object.keys(S.cards).sort((a,b)=>eff(b,lv(b)).ovr-eff(a,lv(a)).ovr).map(id=>`<div onclick="pickCard('${id}')" style="cursor:pointer">${cardHTML(id)}</div>`).join("")}</div></div>`}
-function pickCard(id){if(!selSlot)return alert("먼저 위 슬롯을 선택하세요");for(const s of SLOTS)if(S.deck[s]===id)delete S.deck[s];S.deck[selSlot]=id;selSlot=null;save();render()}
-// ===== 경기 엔진 =====
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j}
+
+/* ===== toast / modal ===== */
+function toast(msg){const el=$("#toast");if(!el)return;el.textContent=msg;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2400)}
+function openModal(html,opts){opts=opts||{};const layer=$("#modalLayer"),box=$("#modalBox");
+  layer.className="ds-modal"+(opts.sheet?" sheet":"")+(opts.cls?" "+opts.cls:"");
+  box.className="ds-modal-box"+(opts.boxCls?" "+opts.boxCls:"");
+  box.innerHTML=html;layer.hidden=false;modalOpen=true;layer.dataset.kind=opts.kind||"";
+  box.scrollTop=0}
+function openSheet(title,body){openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button><div class="sheet-title">${title}</div>${body}`,{sheet:true,kind:"sheet"})}
+function closeModal(){if(adRingTimer){clearInterval(adRingTimer);adRingTimer=null}if(revealTimer){clearTimeout(revealTimer);revealTimer=null}
+  resultReturn=null;const layer=$("#modalLayer");if(!layer)return;layer.hidden=true;layer.className="ds-modal";$("#modalBox").innerHTML="";modalOpen=false}
+function closeModalKeepResult(){closeModal()}
+$("#modalLayer").addEventListener("click",e=>{if(e.target.id==="modalLayer")closeModal()});
+
+/* ===== card renderers ===== */
+function fullCard(id,size,level){const p=eff(id,level===undefined?lv(id):level),t=teamOf(id),stats=statsOf(p);
+  return `<div class="ds-card ${size||"full"} ${p.grade}" style="--tc:${t.color}">
+    <div class="ds-stripe"></div>
+    <div class="ds-body">
+      <div class="ds-head"><span class="ds-grade">${p.grade}</span><div><div class="ds-ovr num">${p.ovr}</div><span class="ds-pos">${p.pos}</span></div></div>
+      <div class="ds-art bust-${bustOf(id)}"></div>
+      <div class="ds-name">${esc(p.name)}</div>
+      <div class="ds-team">${emblem(t.id)}<span>${esc(t.name)}</span></div>
+      <div class="ds-stats">${stats.map(s=>`<div class="ds-stat"><span>${s[0]}</span><div class="ds-bar"><i style="width:${Math.max(0,Math.min(100,s[1]))}%"></i></div><b>${s[1]}</b></div>`).join("")}</div>
+      <div class="ds-lv">LV +${p.lv}</div>
+    </div>
+  </div>`}
+function tileCard(id){const p=eff(id,lv(id)),t=teamOf(id),c=S.cards[id]||{n:0,lv:0};
+  return `<div class="ds-card tile ${p.grade}" style="--tc:${t.color}">
+    <div class="tile-art bust-${bustOf(id)}"></div>
+    <div class="tile-top"><span class="tile-grade">${p.grade}</span><span class="tile-ovr num">${p.ovr}</span></div>
+    <div class="tile-pos">${p.pos}</div>
+    <div class="tile-bottom"><div class="tile-name">${esc(p.name)}</div><div class="tile-sub">LV +${p.lv} · 보유 ${c.n}장</div></div>
+  </div>`}
+function slotCard(id){const p=eff(id,lv(id)),t=teamOf(id);
+  return `<div class="ds-card slot ${p.grade}" style="--tc:${t.color}">
+    <div class="slot-art bust-${bustOf(id)}"></div>
+    <div class="slot-pos">${p.pos}</div><div class="slot-ovr num">${p.ovr}</div><div class="slot-grade">${p.grade}</div>
+  </div>`}
+function resultCard(id,isNew){const p=eff(id,lv(id)),t=teamOf(id);
+  return `<div class="ds-card result ${p.grade}" style="--tc:${t.color}">
+    <div class="res-art bust-${bustOf(id)}"></div>
+    <div class="res-top"><span class="res-grade">${p.grade}</span><span class="res-ovr num">${p.ovr}</span></div>
+    <div class="res-pos">${p.pos}</div>
+    ${isNew?'<span class="res-new">NEW</span>':'<span class="res-dup">중복</span>'}
+    <div class="res-name">${esc(p.name)}</div>
+  </div>`}
+
+/* ===== HUD / navigation ===== */
+function directorLv(){return Math.max(1,1+Math.floor((S.season.game-1)/3)+Math.floor(Object.keys(S.cards).length/10))}
+function profileHTML(){const name=userName?esc(userName):"게스트";
+  return `<button class="ds-profile" onclick="openSettings()" aria-label="프로필 및 설정 열기">
+    <span class="ds-profile-avatar">${ic("pitcher")}</span>
+    <span class="ds-profile-text"><span class="ds-profile-lv" style="display:block">감독 Lv.${directorLv()}</span><span class="ds-profile-sub" style="display:block">${name} · ${serverOk?"서버 연결":"로컬 모드"}</span></span>
+  </button>`}
+function renderHead(){const gem=$("#hudGems"),coin=$("#hudCoins");if(gem)gem.textContent=Number(S.gems||0).toLocaleString();if(coin)coin.textContent=Number(S.coins||0).toLocaleString();
+  const left=$("#hudLeft");if(!left)return;
+  if(tab==="home"){left.innerHTML=profileHTML()}
+  else{left.innerHTML=`<button class="ds-iconbtn" onclick="onBack()" aria-label="뒤로 가기">${ic("back")}</button><div class="ds-hud-title">${SCREEN_TITLE[tab]||""}</div>`}}
+function pulseChip(kind){const el=document.querySelector(kind==="coin"?".ds-chip.coin":".ds-chip.gem");if(!el)return;el.classList.remove("pulse");void el.offsetWidth;el.classList.add("pulse");setTimeout(()=>el.classList.remove("pulse"),400)}
+function go(t){pauseBgm();
+  if(t==="season"||t==="shop"||t==="ad"){hubFocus=t;tab="hub"}else{tab=t}
+  closeModal();render()}
+function render(){renderHead();
+  const root=$("#appRoot");root.dataset.tab=tab;root.dataset.bg=(tab==="game")?"match":"lobby";
+  const app=$("#app");
+  if(tab==="home")vHome();else if(tab==="gacha")vGacha();else if(tab==="deck")vDeck();else if(tab==="game")vGame();else if(tab==="hub")vHub();
+  app.scrollTop=0}
+function onBack(){pauseBgm();
+  if(modalOpen){closeModal();return}
+  if(tab!=="home"){go("home");return}
+  openExitConfirm()}
+function openExitConfirm(){openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
+  <div class="modal-title center">게임을 종료할까요?</div>
+  <div class="info-text" style="text-align:center">타이틀 화면으로 돌아갑니다. 진행 상황은 이 기기에 자동 저장돼요.</div>
+  <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">취소</button><button class="ds-btn ds-btn-gold" onclick="exitToTitle()">종료</button></div>`,{boxCls:"confirm-box"})}
+function exitToTitle(){pauseBgm();closeModal();titleEntered=false;$("#titleScreen").classList.remove("hidden");toast("타이틀로 돌아왔어요")}
+function enterGame(){pauseBgm();titleEntered=true;$("#titleScreen").classList.add("hidden");tab="home";render()}
+
+/* ===== title / loading ===== */
+let loadPct=0, loadDone=false;
+function setLoad(p){if(p>loadPct)loadPct=p;const bar=$("#loadBar"),txt=$("#loadTxt");if(!bar||!txt)return;
+  bar.style.width=loadPct+"%";txt.textContent=loadPct>=100?"로딩 완료":"로딩 중 "+loadPct+"%";
+  if(loadPct>=100&&!loadDone){loadDone=true;const b=$("#btnStart");if(b)b.disabled=false;$("#titleLoad").classList.add("done")}}
+function pauseBgm(){try{if(bgm&&!bgm.paused)bgm.pause()}catch(e){}}
+function bgmResume(){/* no BGM bundled; user-initiated only when audio exists */ if(!bgm)return;if(!bgmWanted)return;bgm.play().catch(()=>{})}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseBgm()});
+window.addEventListener("pagehide",pauseBgm);
+window.addEventListener("beforeunload",pauseBgm);
+window.addEventListener("blur",()=>{if(!modalOpen)pauseBgm()});
+document.addEventListener("gesturestart",e=>e.preventDefault());
+document.addEventListener("gesturechange",e=>e.preventDefault());
+document.addEventListener("dblclick",e=>e.preventDefault());
+document.addEventListener("keydown",e=>{if(e.key==="Escape")onBack()});
+window.addEventListener("popstate",()=>{onBack()});
+try{if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App){
+  Capacitor.Plugins.App.addListener("backButton",()=>onBack());
+  Capacitor.Plugins.App.addListener("pause",()=>pauseBgm());
+}}catch(e){}
+async function checkServer(){
+  if(!API){serverOk=false;return}
+  try{
+    const ctl=new AbortController(),tid=setTimeout(()=>ctl.abort(),2200);
+    const r=await fetch(API+"/api/health",{signal:ctl.signal});clearTimeout(tid);
+    if(!r.ok)throw 0;const j=await r.json();if(!j.ok)throw 0;
+    serverOk=true;
+    if(token){try{const me=await api("/api/me");S=normalize(me.state);userName=me.username;localStorage.setItem("bb_state",JSON.stringify(S))}catch(e){token="";userName="";localStorage.removeItem("bb_token");localStorage.removeItem("bb_user")}}
+  }catch(e){serverOk=false}
+}
+async function boot(){
+  setLoad(12);
+  await new Promise(r=>setTimeout(r,70));
+  setLoad(30);
+  await new Promise(r=>setTimeout(r,30));
+  setLoad(48);
+  if(!Object.keys(S.deck).length)autoDeck(true);
+  localStorage.setItem("bb_state",JSON.stringify(S));
+  render();
+  setLoad(60);
+  await checkServer();
+  setLoad(88);renderHead();
+  await new Promise(r=>setTimeout(r,140));
+  setLoad(100);
+}
+
+/* ===== HOME ===== */
+function bestOwned(){const ids=Object.keys(S.cards);if(!ids.length)return null;return ids.slice().sort((a,b)=>eff(b,lv(b)).ovr-eff(a,lv(a)).ovr)[0]}
+function vHome(){
+  const next=TEAMS[(S.season.game-1)%12],best=bestOwned();
+  $("#app").innerHTML=`<div class="view home-view">
+    <div class="home-left">
+      <div class="ds-panel home-banner">
+        <span class="banner-tag">EVENT</span>
+        <div class="banner-title">신규 시즌 개막</div>
+        <div class="banner-sub">10연차 뽑기 SR 이상 1장 보장</div>
+        <div class="banner-date">기간 12.29 ~ 1.11 · 시즌 ${S.season.game}경기째</div>
+        <button class="ds-btn ds-btn-gold ds-btn-sm banner-more" onclick="go('gacha')">자세히 보기</button>
+        <div class="banner-art"><i></i><i></i><i></i></div>
+        <div class="banner-dots"><i class="on"></i><i></i><i></i></div>
+      </div>
+      <div class="home-tiles">
+        <button class="ds-menu-tile primary" onclick="go('game')"><span class="tile-ic ic-badge">${icGen("g-game")}</span><span class="tile-label">경기</span></button>
+        <button class="ds-menu-tile" style="--tile-c:var(--ds-cyan)" onclick="go('gacha')"><span class="tile-ic ic-badge">${icGen("g-gacha")}</span><span class="tile-label">뽑기</span></button>
+        <button class="ds-menu-tile" style="--tile-c:var(--ds-cyan)" onclick="go('deck')"><span class="tile-ic ic-badge">${icGen("g-deck")}</span><span class="tile-label">덱</span></button>
+        <button class="ds-menu-tile" style="--tile-c:var(--ds-gold)" onclick="go('season')"><span class="tile-ic ic-badge">${icGen("g-season")}</span><span class="tile-label">시즌</span></button>
+        <button class="ds-menu-tile" style="--tile-c:var(--ds-green)" onclick="go('shop')"><span class="tile-ic ic-badge">${icGen("g-shop")}</span><span class="tile-label">상점</span></button>
+        <button class="ds-menu-tile" style="--tile-c:var(--ds-red)" onclick="go('ad')"><span class="tile-ic ic-badge">${icGen("g-ad")}</span><span class="tile-label">광고보상</span></button>
+      </div>
+    </div>
+    <div class="home-right">
+      <div class="home-right-head"><div class="h2">추천 선수</div><button class="link-btn" onclick="go('gacha')">전체 보기</button></div>
+      <div class="home-feature">${best?fullCard(best,"full"):""}</div>
+      <div class="ds-panel home-next">
+        <div class="next-info"><span class="next-tag">다음 상대</span><div class="next-name">${esc(next.name)}</div><div class="next-meta">${next.league} 리그 · 시즌 ${S.season.game}경기째</div></div>
+        ${emblem(next.id)}
+      </div>
+    </div>
+  </div>`}
+
+/* ===== GACHA ===== */
+function poolOf(g){return Object.values(PLAYERS).filter(p=>p.grade===g)}
+function oddsRows(){return ODDS.map(([g,pct])=>{const n=poolOf(g).length;return {g,pct,n,per:n?(pct/n):0}})}
+function sampleOf(g){return poolOf(g).slice().sort((a,b)=>b.ovr-a.ovr)[0].id}
+function modeText(){return (token&&serverOk)?"서버가 확률·재화·천장을 관리합니다.":"로컬 모드: 이 기기에서 같은 규칙으로 추첨합니다."}
+function vGacha(){
+  const owned=Object.keys(S.cards).sort((a,b)=>eff(b,lv(b)).ovr-eff(a,lv(a)).ovr);
+  const samples=["SSR","SR","R","N"].map(g=>sampleOf(g));
+  $("#app").innerHTML=`<div class="view gacha-view">
+    <div class="gacha-left">
+      <div class="ds-panel gacha-compare">
+        <div class="compare-head"><div class="h2">카드 등급 비교</div><div class="sub">구단 컬러 · 포지션 · 능력치</div></div>
+        <div class="compare-row">${samples.map((id,i)=>`<div class="compare-cell">${fullCard(id,"md",0)}<div class="comp-cap ${["SSR","SR","R","N"][i]}">${["SSR","SR","R","N"][i]} ${ODDS[i][1]}%</div></div>`).join("")}</div>
+      </div>
+      <div class="ds-panel gacha-owned">
+        <div class="owned-head"><div class="h2">보유 카드 <span class="count">${owned.length}종</span></div><div class="sub">타일을 눌러 상세 보기 · 강화는 중복 1장 + 코인 500</div></div>
+        <div class="owned-scroll"><div class="owned-grid">${owned.map(id=>{const c=S.cards[id];return `<div class="own-cell">
+          <button onclick="openCardDetail('${id}')" aria-label="${esc(PLAYERS[id].name)} 카드 상세" style="display:block;border-radius:12px">${tileCard(id)}</button>
+          <button class="own-enh" onclick="enhance('${id}')">${c.lv>=5?"최대 강화":"강화 Lv."+c.lv}</button>
+        </div>`}).join("")}</div></div>
+      </div>
+    </div>
+    <div class="ds-panel gacha-side">
+      <div class="side-title">카드 뽑기</div>
+      <div class="side-sub">10연차 SR 이상 1장 보장</div>
+      <div class="pity-box">
+        <div class="pity-top"><span>천장 진행</span><b>${S.pity}/30</b></div>
+        <div class="ds-progress"><i style="width:${Math.min(100,S.pity/PITY_MAX*100)}%"></i></div>
+        <div class="pity-note">30회 이내 SSR 1장 보장 · SSR 획득 시 0으로 초기화</div>
+      </div>
+      <div class="rate-chips">${ODDS.map(([g,p])=>`<span class="rate-chip ${g}">${g} ${p}%</span>`).join("")}</div>
+      <button class="ds-btn ds-btn-gold draw-btn" onclick="draw(10)"><span>10회 뽑기</span><span class="cost">${icGen("g-gem")}540</span><span class="off">10% 할인</span></button>
+      <button class="ds-btn ds-btn-glass draw-btn" onclick="draw(1)"><span>1회 뽑기</span><span class="cost">${icGen("g-gem")}60</span></button>
+      <button class="ds-btn ds-btn-ghost" style="height:48px;font-size:17px" onclick="openOdds()">${ic("info")} 확률 보기</button>
+      <div class="side-note">${modeText()}</div>
+      <div class="side-guide">
+        <div class="g-row">${ic("card")}<span><b>10연차 10% 할인</b> — 1회 60개, 10회 540개 (정가 600개)</span></div>
+        <div class="g-row">${ic("shield")}<span><b>30회 천장</b> — 30회 이내 SSR 1장 보장, 뽑기 결과·확률 보기에서 항상 확인 가능</span></div>
+        <div class="g-row">${ic("plus")}<span><b>중복 카드 활용</b> — 중복 1장 + 코인 500으로 LV을 +5까지 강화</span></div>
+      </div>
+      <div class="spacer"></div>
+      <div class="side-foot"><span>보유 카드</span><b>${owned.length}종</b></div>
+      <div class="side-foot" style="border-top:none;padding-top:0"><span>현재 천장</span><b>${S.pity}/30</b></div>
+    </div>
+  </div>`}
+function openShortage(cost){openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
+  <div class="modal-title center">보석이 부족해요</div>
+  <div class="info-text" style="text-align:center">필요한 보석: ${cost.toLocaleString()}개 · 보유: ${S.gems.toLocaleString()}개<br>상점 또는 광고 보상에서 보석을 모아 보세요.</div>
+  <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">닫기</button><button class="ds-btn ds-btn-gold" onclick="closeModal();go('shop')">상점 가기</button></div>`,{boxCls:"confirm-box"})}
+function rollLocal(){let g="N";
+  if(S.pity>=PITY_MAX-1){g="SSR"}
+  else{let r=Math.random()*100;for(const [nm,p] of ODDS){if(r<p){g=nm;break}r-=p}}
+  return g}
+async function draw(n){
+  if(drawing)return;
+  const cost=n===1?60:540;
+  if(S.gems<cost){openShortage(cost);return}
+  drawing=true;
+  const before={};Object.keys(S.cards).forEach(id=>before[id]=S.cards[id].n);
+  let got=[];
+  try{
+    if(token&&serverOk){
+      const j=await api("/api/gacha","POST",{count:n});S=normalize(j.state);got=j.got;
+    }else{
+      S.gems-=cost;let hasRare=false;
+      for(let i=0;i<n;i++){
+        let g=rollLocal();
+        if(n===10&&i===9&&!hasRare&&g!=="SSR")g="SR";
+        if(g==="SSR"||g==="SR")hasRare=true;
+        const pool=poolOf(g),pk=pool[Math.floor(Math.random()*pool.length)];
+        got.push(pk.id);S.cards[pk.id]=S.cards[pk.id]||{n:0,lv:0};S.cards[pk.id].n++;
+        S.pity=g==="SSR"?0:(S.pity+1);
+      }
+    }
+  }catch(e){
+    drawing=false;
+    openModal(`<div class="modal-title center">뽑기를 진행할 수 없어요</div><div class="info-text" style="text-align:center">${esc(e.message||String(e))}</div><div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal();render()">확인</button></div>`,{boxCls:"confirm-box"});
+    return;
+  }
+  drawing=false;
+  save();render();
+  const isNew=got.map(id=>!(before[id]>0));
+  showResultModal(got,isNew,false);
+}
+function showResultModal(got,isNew,instant){
+  const isTen=got.length===10;
+  const reduce=(typeof matchMedia==="function")&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still=!!instant||reduce;
+  const delays=got.map((id,i)=>isTen?i*75:0);
+  const hasSSR=got.some(id=>PLAYERS[id].grade==="SSR");
+  const ssrIdx=got.findIndex(id=>PLAYERS[id].grade==="SSR");
+  const totalMs=still?0:(isTen?(got.length*75+520):560);
+  const newCount=isNew.filter(Boolean).length;
+  resultState={got:got,isNew:isNew};
+  openModal(`<div class="result-inner">
+    ${(!still&&hasSSR)?`<div class="result-ray" style="animation-delay:${Math.max(0,ssrIdx*75)}ms"></div><div class="ssr-flash" style="animation-delay:${Math.max(0,ssrIdx*75+80)}ms"></div>`:""}
+    <div class="result-title">${isTen?"10연차 뽑기 결과":"뽑기 결과"}</div>
+    <div class="result-grid ${isTen?"":"one"}">${isTen?got.map((id,i)=>`<div class="result-cell ${PLAYERS[id].grade}" style="--d:${still?0:delays[i]}ms">${resultCard(id,isNew[i])}</div>`).join(""):`<div class="result-cell ${PLAYERS[got[0]].grade}" style="--d:0ms"><div class="result-single">${!isNew[0]?'<span class="res-new" style="background:rgba(0,0,0,.75);border:1px solid rgba(255,255,255,.3)">중복</span>':'<span class="res-new">NEW</span>'}${fullCard(got[0],"full")}</div></div>`}</div>
+    <div class="result-summary"><span>신규<b>${newCount}</b></span><span>중복<b>${got.length-newCount}</b></span></div>
+    <div class="result-btns"><button class="ds-btn ds-btn-ghost" onclick="openOdds()">확률 보기</button><button class="ds-btn ds-btn-gold" onclick="closeModal();render()">확인</button></div>
+    <div class="result-rates">${ODDS.map(([g,p])=>`<span>${g} ${p}%</span>`).join("·")}</div>
+    <div class="result-pity">30회 천장 SSR 보장 · 10연차 SR 이상 1장 보장 · 현재 천장 ${S.pity}/30</div>
+    <button class="result-skip ${still?"hide":""}" id="resultSkip" onclick="skipReveal()">스킵</button>
+  </div>`,{cls:"result-modal"+(still?" skip":""),boxCls:"result-box"+(isTen?"":" one"),kind:"result"});
+  if(!still){revealTimer=setTimeout(()=>{const sk=$("#resultSkip");if(sk)sk.classList.add("hide");revealTimer=null},totalMs)}
+  document.getElementById("modalLayer").dataset.revealMs=String(totalMs);
+}
+function skipReveal(){const layer=$("#modalLayer");layer.classList.add("skip");const sk=$("#resultSkip");if(sk)sk.classList.add("hide");if(revealTimer){clearTimeout(revealTimer);revealTimer=null}}
+function openOdds(){
+  if(modalOpen&&$("#modalLayer").dataset.kind==="result"&&resultState){resultReturn={got:resultState.got.slice(),isNew:resultState.isNew.slice()}}
+  const rows=oddsRows();
+  openModal(`<button class="modal-close" onclick="closeOdds()" aria-label="닫기">${ic("close")}</button>
+    <div class="modal-title">확률 보기</div>
+    <table class="odds-table">
+      <tr><th>등급</th><th>등급 확률</th><th>풀 인원</th><th>카드 1장당 확률</th></tr>
+      ${rows.map(r=>`<tr><td><span class="odds-grade ${r.g}">${r.g}</span></td><td><b>${r.pct}%</b></td><td>${r.n}명</td><td><b>${r.per.toFixed(2)}%</b></td></tr>`).join("")}
+    </table>
+    <div class="odds-notes">
+      <div><b>추첨 방식</b> — 먼저 등급 확률(SSR 5% · SR 20% · R 45% · N 30%)로 등급을 정한 뒤, 해당 등급 풀(${rows.map(r=>r.g+" "+r.n+"명").join(" · ")})에서 균등하게 1장을 뽑습니다. 총 144명.</div>
+      <div><b>30회 천장</b> — 30회 연속 SSR이 나오지 않으면 30번째 추첨은 SSR로 확정됩니다. SSR을 얻으면 천장 카운트가 0으로 초기화됩니다. (현재 ${S.pity}/30)</div>
+      <div><b>10연차 보장</b> — 10연차 뽑기에서는 앞 9장에 SSR·SR이 없으면 10번째 카드가 SR 이상으로 확정됩니다. 10번째 카드가 천장(SSR 확정) 조건이면 SSR이 우선합니다.</div>
+      <div><b>적용 범위</b> — 로컬 모드와 서버 뽑기(/api/gacha)가 같은 확률·천장·10연차 보장 규칙을 사용합니다.</div>
+    </div>
+    <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeOdds()">닫기</button></div>`,{kind:"odds"});
+}
+function closeOdds(){if(resultReturn){const r=resultReturn;resultReturn=null;showResultModal(r.got,r.isNew,true)}else closeModal()}
+function enhance(id,fromDetail){
+  const c=S.cards[id];if(!c)return;
+  if(c.lv>=5){toast("이미 최대 강화(+5)예요");return}
+  if(c.n<2){toast("중복 카드가 1장 더 필요해요");return}
+  if(S.coins<500){toast("코인이 부족해요 (필요: 500)");return}
+  c.n--;c.lv++;S.coins-=500;save();
+  if(fromDetail){openCardDetail(id)}else{render()}
+  toast(`${PLAYERS[id].name} +${c.lv} 강화! 능력치 +2`);
+  pulseChip("coin");
+}
+function openCardDetail(id){
+  const p=eff(id,lv(id)),t=teamOf(id),c=S.cards[id]||{n:0,lv:0};
+  openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
+    <div class="detail-box">
+      ${fullCard(id,"full")}
+      <div class="detail-info">
+        <div class="detail-name">${esc(p.name)}</div>
+        <div class="detail-team">${emblem(t.id)}<span>${esc(t.name)} · ${t.league} 리그</span></div>
+        <div class="detail-rows">
+          <div class="detail-row"><span>등급 · 포지션</span><b style="color:${gradeColor(p.grade)}">${p.grade} · ${p.pos}</b></div>
+          <div class="detail-row"><span>OVR</span><b>${p.ovr}</b></div>
+          <div class="detail-row"><span>강화</span><b>LV +${p.lv} / +5</b></div>
+          <div class="detail-row"><span>보유</span><b>${c.n}장</b></div>
+        </div>
+        <div class="detail-actions"><button class="ds-btn ds-btn-gold" onclick="enhance('${id}',true)">강화하기</button><button class="ds-btn ds-btn-glass" onclick="closeModal()">닫기</button></div>
+        <div class="sub">중복 카드 1장과 코인 500을 사용해 LV을 +1 올려요. 최대 +5, 레벨당 능력치 +2.</div>
+      </div>
+    </div>`,{boxCls:"detail-modal"});
+}
+
+/* ===== DECK ===== */
+function autoDeck(silent){
+  const used=new Set();
+  SLOT_ORDER.forEach(s=>{
+    const pool=Object.keys(S.cards).filter(id=>!used.has(id)&&(PLAYERS[id].pos===s||(s!=="P"&&PLAYERS[id].pos!=="P")))
+      .sort((a,b)=>(PLAYERS[b].pos===s)-(PLAYERS[a].pos===s)||eff(b,lv(b)).ovr-eff(a,lv(a)).ovr);
+    if(pool[0]){S.deck[s]=pool[0];used.add(pool[0])}
+  });
+  if(!silent)save();
+}
+function teamPower(){let t=0;SLOT_ORDER.forEach(s=>{if(S.deck[s]&&S.cards[S.deck[s]])t+=eff(S.deck[s],lv(S.deck[s])).ovr});return t}
+function lineupCount(){return SLOT_ORDER.filter(s=>S.deck[s]&&S.cards[S.deck[s]]).length}
+function selectSlot(s){selSlot=selSlot===s?null:s;render()}
+function pickCard(id){
+  if(!selSlot){toast("먼저 필드의 슬롯을 선택하세요");return}
+  const pos=selSlot;for(const s of SLOT_ORDER)if(S.deck[s]===id)delete S.deck[s];
+  S.deck[pos]=id;selSlot=null;save();render();toast(`${pos} 슬롯에 ${PLAYERS[id].name} 배치`);
+}
+function benchRow(id,inDeck){
+  const p=eff(id,lv(id)),t=teamOf(id);
+  const matchCls=(selSlot&&PLAYERS[id].pos===selSlot)?"match":"";
+  return `<button class="bench-row ${matchCls} ${inDeck?"indeck":""}" onclick="pickCard('${id}')">
+    <span class="bench-bust bust-${bustOf(id)}" style="--tc:${t.color}"></span>
+    <span class="bench-pos">${p.pos}</span>
+    <span class="bench-name">${esc(p.name)}</span>
+    ${selSlot&&PlayersMismatch(id)?'<span class="bench-mismatch">포지션 외</span>':""}
+    <span class="bench-grade ${p.grade}">${p.grade}</span>
+    <span class="bench-ovr num">${p.ovr}</span>
+  </button>`;
+}
+function PlayersMismatch(id){return selSlot&&PLAYERS[id].pos!==selSlot}
+function vDeck(){
+  if(!Object.keys(S.deck).length)autoDeck(true);
+  const inDeck=new Set(SLOT_ORDER.map(s=>S.deck[s]).filter(Boolean));
+  const allOwned=Object.keys(S.cards);
+  let body="";
+  if(selSlot){
+    const list=allOwned.slice().sort((a,b)=>(PLAYERS[b].pos===selSlot)-(PLAYERS[a].pos===selSlot)||eff(b,lv(b)).ovr-eff(a,lv(a)).ovr);
+    body=`<div class="bench-sec">${selSlot} 슬롯 · 전체 보유 카드 ${list.length}장</div>${list.map(id=>benchRow(id,inDeck.has(id))).join("")}`;
+  }else{
+    const bench=allOwned.filter(id=>PLAYERS[id].pos!=="P"&&!inDeck.has(id)).sort((a,b)=>eff(b,lv(b)).ovr-eff(a,lv(a)).ovr);
+    const pitchers=allOwned.filter(id=>PLAYERS[id].pos==="P").sort((a,b)=>(inDeck.has(b)?1:0)-(inDeck.has(a)?1:0)||eff(b,lv(b)).ovr-eff(a,lv(a)).ovr);
+    body=`<div class="bench-sec">벤치</div>${bench.length?bench.map(id=>benchRow(id,false)).join(""):'<div class="bench-empty">벤치에 대기 중인 타자가 없어요</div>'}
+      <div class="bench-sec" style="margin-top:8px">투수진</div>${pitchers.map(id=>benchRow(id,inDeck.has(id))).join("")}`;
+  }
+  const slots=SLOT_ORDER.map(s=>{const id=S.deck[s],pos=SLOT_POS[s]||[0,0];
+    return `<button class="deck-slot ${selSlot===s?"sel":""}" style="left:${pos[0]}px;top:${pos[1]}px" onclick="selectSlot('${s}')" aria-label="${s} 슬롯 선택">
+      ${id&&S.cards[id]?slotCard(id):`<div class="ds-slot-empty"><b>${s}</b><span>비어 있음</span></div>`}
+    </button>`}).join("");
+  $("#app").innerHTML=`<div class="view deck-view">
+    <div class="deck-top">
+      <div class="deck-count">라인업 <b>${lineupCount()}/10</b></div>
+      <div class="deck-power"><span>팀 전투력</span><b class="num">${teamPower().toLocaleString()}</b></div>
+      <div class="deck-hint">${selSlot?`${selSlot} 슬롯에 넣을 선수를 선택하세요`:"슬롯을 누른 뒤 오른쪽 선수를 선택하세요"}</div>
+    </div>
+    <div class="deck-main">
+      <div class="deck-field bg-field">${slots}</div>
+      <div class="ds-panel deck-bench">
+        <div class="bench-head">벤치 / 투수진</div>
+        <div class="bench-scroll">${body}</div>
+        <button class="ds-btn ds-btn-gold bench-auto" onclick="autoDeck();selSlot=null;render()">자동 편성</button>
+      </div>
+    </div>
+  </div>`}
+
+/* ===== MATCH ENGINE ===== */
 function aiLineup(team){const ids=Object.keys(PLAYERS).filter(id=>PLAYERS[id].team===team.id);const deck={},used=new Set();
- SLOTS.forEach(s=>{const p=ids.filter(id=>!used.has(id)&&PLAYERS[id].pos===s).sort((a,b)=>PLAYERS[b].ovr-PLAYERS[a].ovr)[0]||ids.find(id=>!used.has(id));deck[s]=p;used.add(p)});
- return deck}
-function mkSide(name,deck,isUser){const order=SLOTS.slice(1).map(s=>deck[s]);return {name,deck,order,idx:0,score:0,hits:0,err:0,
- pitcher:deck.P,pitchCount:0,usedPitchers:new Set([deck.P]),isUser,ipOuts:0,reliefOuts:{},starter:deck.P}}
-function newMatch(oppId){if(!Object.keys(S.deck).length)autoDeck();const opp=TEAMS.find(t=>t.id===oppId)||TEAMS[(S.season.game-1)%12];
- match={inning:1,half:"top",outs:0,bases:[null,null,null],balls:0,strikes:0,log:[],over:false,bunt:false,
-  user:mkSide("내 팀",{...S.deck},true),opp:mkSide(opp.name,aiLineup(opp),false),oppId:opp.id,line:{user:[],opp:[]},cur:{user:0,opp:0}};
- log(`⚾ 경기 시작! 내 팀(선공) vs ${opp.name}`);return match}
-function batSide(){return match.half==="top"?match.user:match.opp} function defSide(){return match.half==="top"?match.opp:match.user}
-function curBatter(){const s=batSide();return s.order[s.idx%9]} function curPitcher(){return defSide().pitcher}
-function pEff(id){const side=defSide();return eff(id,side.isUser?lv(id):0)} function bEff(id){const side=batSide();return eff(id,side.isUser?lv(id):0)}
-function log(t){match.log.unshift(t);const el=$("#log");if(el)el.innerHTML=match.log.map(esc).join("<br>")}
+  SLOT_ORDER.forEach(s=>{const p=ids.filter(id=>!used.has(id)&&PLAYERS[id].pos===s).sort((a,b)=>PLAYERS[b].ovr-PLAYERS[a].ovr)[0]||ids.find(id=>!used.has(id));deck[s]=p;used.add(p)});
+  return deck}
+function mkSide(name,deck,isUser){const order=SLOT_ORDER.slice(1).map(s=>deck[s]);return {name,deck,order,idx:0,score:0,hits:0,err:0,
+  pitcher:deck.P,pitchCount:0,usedPitchers:new Set([deck.P]),isUser,ipOuts:0,reliefOuts:{},starter:deck.P}}
+function newMatch(oppId){if(!Object.keys(S.deck).length)autoDeck(true);const opp=TEAMS.find(t=>t.id===oppId)||TEAMS[(S.season.game-1)%12];
+  match={inning:1,half:"top",outs:0,bases:[null,null,null],balls:0,strikes:0,log:[],over:false,bunt:false,
+    user:mkSide("내 팀",{...S.deck},true),opp:mkSide(opp.name,aiLineup(opp),false),oppId:opp.id,line:{user:[],opp:[]},cur:{user:0,opp:0}};
+  log(`경기 시작! 내 팀(선공) vs ${opp.name}`);return match}
+function batSide(){return match.half==="top"?match.user:match.opp}
+function defSide(){return match.half==="top"?match.opp:match.user}
+function curBatter(){const s=batSide();return s.order[s.idx%9]}
+function curPitcher(){return defSide().pitcher}
+function pEff(id){const side=defSide();return eff(id,side.isUser?lv(id):0)}
+function bEff(id){const side=batSide();return eff(id,side.isUser?lv(id):0)}
+function log(t){match.log.unshift(t);if(!fastSim)updateLogBox()}
+function updateLogBox(){const el=$("#logLines");if(el)el.innerHTML=match.log.slice(0,2).map(l=>`<div class="log-line">${esc(l)}</div>`).join("")}
 function stat(id){S.stats[id]=S.stats[id]||{pa:0,ab:0,h:0,hr:0,rbi:0,bb:0,k:0,sb:0,ipOuts:0,er:0,kp:0,w:0,l:0,sv:0};return S.stats[id]}
 function fatigue(){const p=pEff(curPitcher());return Math.max(0,(defSide().pitchCount-(60+p.sta))/100)}
-// 투구 1개
 function pitch(){if(!match||match.over)return;const b=bEff(curBatter()),p=pEff(curPitcher());defSide().pitchCount++;
- if(match.bunt){match.bunt=false;return buntPlay(b,p)}
- const diff=(b.bat-p.pit)/100+fatigue()*.5;let r=Math.random();
- const pBall=.34-p.ctl/500, pStrike=.42+ (p.pit-b.bat)/400;
- if(r<pBall){match.balls++;log(`볼 (${match.balls}-${match.strikes}) ${b.name}`);if(match.balls>=4)return endPA("bb")}
- else if(r<pBall+pStrike){const foul=Math.random()<.38;if(foul&&match.strikes<2){match.strikes++;log(`파울 (${match.balls}-${match.strikes})`)}
-   else if(foul){log(`파울 (카운트 유지 ${match.balls}-${match.strikes})`)}
-   else{match.strikes++;log(`${Math.random()<.5?"헛스윙":"루킹"} 스트라이크 (${match.balls}-${match.strikes})`);
-     if(match.strikes>=3)return endPA("k")}}
- else return inPlay(b,p,diff);
- renderGame()}
+  if(match.bunt){match.bunt=false;return buntPlay(b,p)}
+  const diff=(b.bat-p.pit)/100+fatigue()*.5;let r=Math.random();
+  const pBall=.34-p.ctl/500, pStrike=.42+(p.pit-b.bat)/400;
+  if(r<pBall){match.balls++;log(`볼 (${match.balls}-${match.strikes}) ${b.name}`);if(match.balls>=4)return endPA("bb")}
+  else if(r<pBall+pStrike){const foul=Math.random()<.38;if(foul&&match.strikes<2){match.strikes++;log(`파울 (${match.balls}-${match.strikes})`)}
+    else if(foul){log(`파울 (카운트 유지 ${match.balls}-${match.strikes})`)}
+    else{match.strikes++;log(`${Math.random()<.5?"헛스윙":"루킹"} 스트라이크 (${match.balls}-${match.strikes})`);
+      if(match.strikes>=3)return endPA("k")}}
+  else return inPlay(b,p,diff);
+  renderGame()}
 function buntPlay(b,p){const r=Math.random();if(r<.62&&match.bases.some(Boolean)){log(`번트 성공! ${b.name} 희생번트`);
-  advance(1,true);match.outs++;recordPA("out");nextBatter()}else if(r<.8){log(`번트 안타! ${b.name}`);hitAdvance(1,b);recordPA("h",1);nextBatter()}
- else{log(`번트 실패, 아웃`);match.outs++;recordPA("out");nextBatter()}afterOuts()}
+    advance(1,true);match.outs++;recordPA("out");nextBatter()}else if(r<.8){log(`번트 안타! ${b.name}`);hitAdvance(1,b);recordPA("h",1);nextBatter()}
+  else{log(`번트 실패, 아웃`);match.outs++;recordPA("out");nextBatter()}afterOuts()}
 function inPlay(b,p,diff){let r=Math.random();const hr=.035+b.pow/2500+diff*.12, hit=.24+diff*.35;
- if(r<hr)return endPA("hr");r-=hr;if(r<hit*.18)return endPA("2b");r-=hit*.18;if(r<hit*.04)return endPA("3b");r-=hit*.04;
- if(r<hit*.78)return endPA("1b");if(r<hit*.84)return endPA("err");
- // 아웃: 병살/희생플라이
- if(match.bases[0]&&match.outs<2&&Math.random()<.28)return endPA("dp");
- if(match.bases[2]&&match.outs<2&&Math.random()<.45)return endPA("sf");
- return endPA("out")}
+  if(r<hr)return endPA("hr");r-=hr;if(r<hit*.18)return endPA("2b");r-=hit*.18;if(r<hit*.04)return endPA("3b");r-=hit*.04;
+  if(r<hit*.78)return endPA("1b");if(r<hit*.84)return endPA("err");
+  if(match.bases[0]&&match.outs<2&&Math.random()<.28)return endPA("dp");
+  if(match.bases[2]&&match.outs<2&&Math.random()<.45)return endPA("sf");
+  return endPA("out")}
 function scoreRuns(n){if(n<=0)return;const s=batSide();s.score+=n;match.cur[s.isUser?"user":"opp"]+=n;
- if(s.isUser)stat(curBatter()).rbi+=n;log(`🏃 ${n}득점! ${match.user.score} - ${match.opp.score}`)}
+  if(s.isUser)stat(curBatter()).rbi+=n;log(`${n}득점! ${match.user.score} - ${match.opp.score}`)}
 function advance(n,sac){let runs=0;const nb=[null,null,null];
- for(let i=2;i>=0;i--){if(!match.bases[i])continue;const dest=i+n+(sac?0:(n===1&&i===1&&Math.random()<.45?1:0));
-  if(dest>=3)runs++;else nb[dest]=match.bases[i]}
- match.bases=nb;scoreRuns(runs);return runs}
+  for(let i=2;i>=0;i--){if(!match.bases[i])continue;const dest=i+n+(sac?0:(n===1&&i===1&&Math.random()<.45?1:0));
+    if(dest>=3)runs++;else nb[dest]=match.bases[i]}
+  match.bases=nb;scoreRuns(runs);return runs}
 function hitAdvance(n,b){batSide().hits++;let runs=0;const nb=[null,null,null];
- for(let i=2;i>=0;i--){if(!match.bases[i])continue;let dest=i+n;if(n===1&&i===1&&Math.random()<.5)dest=3;if(n===1&&i===0)dest=2;
-  if(dest>=3)runs++;else nb[dest]=match.bases[i]}
- if(n>=4)runs++;else nb[n-1]=curBatter();match.bases=nb;scoreRuns(runs)}
+  for(let i=2;i>=0;i--){if(!match.bases[i])continue;let dest=i+n;if(n===1&&i===1&&Math.random()<.5)dest=3;if(n===1&&i===0)dest=2;
+    if(dest>=3)runs++;else nb[dest]=match.bases[i]}
+  if(n>=4)runs++;else nb[n-1]=curBatter();match.bases=nb;scoreRuns(runs)}
 function recordPA(kind,bases){const s=batSide();if(!s.isUser)return;const st=stat(curBatter());st.pa++;
- if(kind!=="bb")st.ab++;if(["h","1b","2b","3b","hr"].includes(kind)){st.h++;if(kind==="hr")st.hr++}
- if(kind==="bb")st.bb++;if(kind==="k")st.k++;
- const d=defSide();if(d.isUser){const ps=stat(d.pitcher);if(kind==="k")ps.kp++}}
+  if(kind!=="bb")st.ab++;if(["h","1b","2b","3b","hr"].includes(kind)){st.h++;if(kind==="hr")st.hr++}
+  if(kind==="bb")st.bb++;if(kind==="k")st.k++;
+  const d=defSide();if(d.isUser){const ps=stat(d.pitcher);if(kind==="k")ps.kp++}}
 function endPA(kind){const b=bEff(curBatter());recordPA(kind);
- if(kind==="bb"){log(`볼넷 출루 ${b.name}`);let runs=0;if(match.bases[0]&&match.bases[1]&&match.bases[2])runs=1;
-  if(match.bases[0]&&match.bases[1])match.bases[2]=match.bases[1];if(match.bases[0])match.bases[1]=match.bases[0];match.bases[0]=curBatter();scoreRuns(runs)}
- else if(kind==="k"){log(`삼진 아웃 ${b.name}`);match.outs++}
- else if(kind==="hr"){log(`💥 홈런!! ${b.name}`);hitAdvance(4,b)}
- else if(kind==="3b"){log(`3루타! ${b.name}`);hitAdvance(3,b)}
- else if(kind==="2b"){log(`2루타! ${b.name}`);hitAdvance(2,b)}
- else if(kind==="1b"){log(`안타 ${b.name}`);hitAdvance(1,b)}
- else if(kind==="err"){log(`수비 실책으로 출루 ${b.name}`);defSide().err++;hitAdvance(1,b);batSide().hits--}
- else if(kind==="dp"){log(`병살타! ${b.name}`);match.bases[0]=null;match.outs+=2}
- else if(kind==="sf"){log(`희생플라이 ${b.name}`);match.bases[2]=null;scoreRuns(1);match.outs++}
- else{log(`${["땅볼","뜬공","라인드라이브"][Math.floor(Math.random()*3)]} 아웃 ${b.name}`);match.outs++}
- nextBatter();afterOuts()}
+  if(kind==="bb"){log(`볼넷 출루 ${b.name}`);let runs=0;if(match.bases[0]&&match.bases[1]&&match.bases[2])runs=1;
+    if(match.bases[0]&&match.bases[1])match.bases[2]=match.bases[1];if(match.bases[0])match.bases[1]=match.bases[0];match.bases[0]=curBatter();scoreRuns(runs)}
+  else if(kind==="k"){log(`삼진 아웃 ${b.name}`);match.outs++}
+  else if(kind==="hr"){log(`홈런! ${b.name}`);hitAdvance(4,b)}
+  else if(kind==="3b"){log(`3루타! ${b.name}`);hitAdvance(3,b)}
+  else if(kind==="2b"){log(`2루타! ${b.name}`);hitAdvance(2,b)}
+  else if(kind==="1b"){log(`안타 ${b.name}`);hitAdvance(1,b)}
+  else if(kind==="err"){log(`수비 실책으로 출루 ${b.name}`);defSide().err++;hitAdvance(1,b);batSide().hits--}
+  else if(kind==="dp"){log(`병살타! ${b.name}`);match.bases[0]=null;match.outs+=2}
+  else if(kind==="sf"){log(`희생플라이 ${b.name}`);match.bases[2]=null;scoreRuns(1);match.outs++}
+  else{log(`${["땅볼","뜬공","라인드라이브"][Math.floor(Math.random()*3)]} 아웃 ${b.name}`);match.outs++}
+  nextBatter();afterOuts()}
 function nextBatter(){batSide().idx++;match.balls=0;match.strikes=0}
 function afterOuts(){if(checkEnd())return renderGame();
- if(match.outs>=3){const s=batSide();match.line[s.isUser?"user":"opp"].push(match.cur[s.isUser?"user":"opp"]);
-  match.cur={user:0,opp:0};log(`--- ${match.inning}회${match.half==="top"?"초":"말"} 종료 (${match.user.score}-${match.opp.score}) ---`);
-  // 투수 이닝 기록
-  const d=defSide();d.ipOuts+=3;if(d.isUser){stat(d.pitcher).ipOuts+=3;d.reliefOuts[d.pitcher]=(d.reliefOuts[d.pitcher]||0)+3}
-  match.outs=0;match.bases=[null,null,null];match.balls=match.strikes=0;
-  if(match.half==="top")match.half="bottom";else{match.half="top";match.inning++}
-  aiPitchChange()}
- renderGame()}
+  if(match.outs>=3){const s=batSide();match.line[s.isUser?"user":"opp"].push(match.cur[s.isUser?"user":"opp"]);
+    match.cur={user:0,opp:0};log(`--- ${match.inning}회${match.half==="top"?"초":"말"} 종료 (${match.user.score}-${match.opp.score}) ---`);
+    const d=defSide();d.ipOuts+=3;if(d.isUser){stat(d.pitcher).ipOuts+=3;d.reliefOuts[d.pitcher]=(d.reliefOuts[d.pitcher]||0)+3}
+    match.outs=0;match.bases=[null,null,null];match.balls=match.strikes=0;
+    if(match.half==="top")match.half="bottom";else{match.half="top";match.inning++}
+    aiPitchChange()}
+  renderGame()}
 function checkEnd(){const u=match.user.score,o=match.opp.score;
- if(match.inning>=9&&match.half==="bottom"&&u<o){finish();return true}
- if(match.inning>9&&match.half==="top"&&u!==o){finish();return true}
- if(match.inning>=12&&match.half==="bottom"){finish();return true}
- return false}
+  if(match.inning>=9&&match.half==="bottom"&&u<o){finish();return true}
+  if(match.inning>9&&match.half==="top"&&u!==o){finish();return true}
+  if(match.inning>=12&&match.half==="bottom"){finish();return true}
+  return false}
 function aiPitchChange(){const d=defSide();if(d.isUser)return;if(d.pitchCount>95||(match.inning>=8&&d.pitcher===d.starter)){
- const pool=Object.keys(PLAYERS).filter(id=>PLAYERS[id].team===match.oppId&&PLAYERS[id].pos==="P"&&!d.usedPitchers.has(id));
- if(pool.length){d.pitcher=pool[0];d.usedPitchers.add(pool[0]);d.pitchCount=0;log(`🔄 상대 투수 교체: ${PLAYERS[pool[0]].name}`)}}}
-function steal(){const i=match.bases[0]?0:match.bases[1]?1:-1;if(i<0||match.bases[i+1])return alert("도루할 주자가 없어요");
- const runner=match.bases[i],sp=eff(runner,batSide().isUser?lv(runner):0).spd;
- if(Math.random()<.55+sp/250){match.bases[i+1]=runner;match.bases[i]=null;log(`🏃 도루 성공! ${PLAYERS[runner].name}`);if(batSide().isUser)stat(runner).sb++}
- else{match.bases[i]=null;match.outs++;log(`도루 실패! ${PLAYERS[runner].name} 아웃`);afterOuts();return}renderGame()}
-function changePitcher(id){const d=defSide();if(!d.isUser)return alert("수비 이닝 전에 교체하세요");
- if(d.usedPitchers.has(id))return alert("이미 등판한 투수예요");d.pitcher=id;d.usedPitchers.add(id);d.pitchCount=0;
- log(`🔄 투수 교체: ${PLAYERS[id].name}`);renderGame()}
-function pinchHit(id){const s=batSide();if(!s.isUser)return;const i=s.idx%9;log(`🔄 대타 ${PLAYERS[id].name} (교체: ${PLAYERS[s.order[i]].name})`);
- s.order[i]=id;match.balls=match.strikes=0;renderGame()}
+  const pool=Object.keys(PLAYERS).filter(id=>PLAYERS[id].team===match.oppId&&PLAYERS[id].pos==="P"&&!d.usedPitchers.has(id));
+  if(pool.length){d.pitcher=pool[0];d.usedPitchers.add(pool[0]);d.pitchCount=0;log(`상대 투수 교체: ${PLAYERS[pool[0]].name}`)}}}
+function canSteal(){if(!match||match.over||!batSide().isUser)return false;const B=match.bases;
+  if(B[0]&&!B[1])return true;if(B[1]&&!B[2])return true;return false}
+function steal(){
+  const i=match.bases[0]?0:match.bases[1]?1:-1;
+  if(i<0||match.bases[i+1]){toast("도루할 주자가 없어요");return}
+  const runner=match.bases[i],sp=eff(runner,batSide().isUser?lv(runner):0).spd;
+  if(Math.random()<.55+sp/250){match.bases[i+1]=runner;match.bases[i]=null;log(`도루 성공! ${PLAYERS[runner].name}`);if(batSide().isUser)stat(runner).sb++}
+  else{match.bases[i]=null;match.outs++;log(`도루 실패! ${PLAYERS[runner].name} 아웃`);afterOuts();return}
+  renderGame()}
+function changePitcher(id){const d=defSide();if(!d.isUser){toast("수비 이닝에만 투수를 교체할 수 있어요");return}
+  if(d.usedPitchers.has(id)){toast("이미 등판한 투수예요");return}
+  d.pitcher=id;d.usedPitchers.add(id);d.pitchCount=0;log(`투수 교체: ${PLAYERS[id].name}`);renderGame()}
+function pinchHit(id){const s=batSide();if(!s.isUser)return;const i=s.idx%9;
+  if(!s.order.includes(id)&&!S.cards[id])return;
+  log(`대타 ${PLAYERS[id].name} (교체: ${PLAYERS[s.order[i]].name})`);s.order[i]=id;match.balls=match.strikes=0;renderGame()}
 function simPA(){let guard=0;const idx=batSide().idx,half=match.half,inn=match.inning;
- while(!match.over&&guard++<30){pitch();if(batSide().idx!==idx||match.half!==half||match.inning!==inn)break}}
+  while(!match.over&&guard++<30){pitch();if(batSide().idx!==idx||match.half!==half||match.inning!==inn)break}}
 function simHalf(){const half=match.half,inn=match.inning;let g=0;
- while(!match.over&&match.half===half&&match.inning===inn&&g++<60)simPA();renderGame()}
-function simAll(){let g=0;while(match&&!match.over&&g++<200)simHalf();renderGame()}
-function finish(){match.over=true;const u=match.user.score,o=match.opp.score;
- const res=u>o?"승리":u<o?"패배":"무승부";log(`🏁 경기 종료 ${u}-${o} ${res}`);
- // 승/패/세이브
- const up=match.user.pitcher,starter=match.user.starter;
- if(u>o){stat(match.user.ipOuts>=15?starter:up).w++;if(up!==starter&&o>=u-3)stat(up).sv++}
- if(u<o)stat(starter).l++;
- S.season.game++;if(u>o)S.season.w++;else if(u<o)S.season.l++;else S.season.d++;
- const T=S.season.table;T[match.oppId]=T[match.oppId]||{w:0,l:0,d:0};
- if(u>o)T[match.oppId].l++;else if(u<o)T[match.oppId].w++;else T[match.oppId].d++;
- // 다른 경기 시뮬레이션으로 순위 변동
- const others=TEAMS.filter(t=>t.id!==match.oppId).sort(()=>Math.random()-.5);
- for(let i=0;i+1<others.length;i+=2){const a=others[i],b=others[i+1];
-  const sa=TEAMS.indexOf(a),sb=TEAMS.indexOf(b);const win=Math.random()<.5?a:b,lose=win===a?b:a;
-  T[win.id].w++;T[lose.id].l++}
- const reward=u>o?800:u<o?300:500;S.coins+=reward;if(u>o)S.gems+=20;
- log(`보상 🪙${reward}${u>o?" 💎20":""}`);save();
- if(token&&serverOk)api("/api/reward","POST",{coins:0,gems:0}).catch(()=>{});
- modal(`<h3>경기 종료 ${u} - ${o} ${res}</h3><p>보상 🪙${reward}${u>o?" · 💎20":""}</p><button class="gold" onclick="closeModal();go('season')">시즌 순위 보기</button>`)}
-// ===== 화면 =====
-function scoreboard(){const n=Math.max(9,match.line.user.length,match.line.opp.length);
- const row=(label,arr,side)=>`<tr><td>${label}</td>${Array.from({length:n},(_,i)=>`<td>${arr[i]!==undefined?arr[i]:(match.inning===i+1&&!match.over?match.cur[side]:"-")}</td>`).join("")}<td class="rhe">${side==="user"?match.user.score:match.opp.score}</td><td class="rhe">${side==="user"?match.user.hits:match.opp.hits}</td><td class="rhe">${side==="user"?match.user.err:match.opp.err}</td></tr>`;
- return `<table class="board"><tr><th>팀</th>${Array.from({length:n},(_,i)=>`<th>${i+1}</th>`).join("")}<th>R</th><th>H</th><th>E</th></tr>
- ${row("내 팀",match.line.user,"user")}${row(esc(match.opp.name),match.line.opp,"opp")}</table>`}
-function vGame(){if(!match)newMatch();const b=curBatter(),p=curPitcher(),bat=batSide(),def=defSide();
- const bench=Object.keys(S.cards).filter(id=>PLAYERS[id].pos!=="P"&&!match.user.order.includes(id));
- const relievers=Object.keys(S.cards).filter(id=>PLAYERS[id].pos==="P"&&!match.user.usedPitchers.has(id));
- const defPos=Object.entries(def.deck).filter(([s])=>s!=="DH").map(([s,id])=>`${s} ${PLAYERS[id].name}`).join(" · ");
- $("#app").innerHTML=`<div class="panel"><div class="row"><b class="big">${match.inning}회${match.half==="top"?"초":"말"} · ${match.outs}아웃</b>
- <span class="pill">카운트 <span class="count">${[0,1,2,3].map(i=>`<i class="dot ${i<match.balls?"b":""}"></i>`).join("")}</span> ${match.balls}B <span class="count">${[0,1,2].map(i=>`<i class="dot ${i<match.strikes?"s":""}"></i>`).join("")}</span> ${match.strikes}S · 아웃 <span class="count">${[0,1,2].map(i=>`<i class="dot ${i<match.outs?"o":""}"></i>`).join("")}</span></span><span class="pill">타자 ${esc(PLAYERS[b].name)} (${PLAYERS[b].pos})</span>
- <span class="pill">투수 ${esc(PLAYERS[p].name)} ${def.pitchCount}구</span></div>${scoreboard()}
- <div class="diamond">
-  <div class="base ${match.bases[1]?"occ":""}" id="b2">2루<br>${match.bases[1]?esc(PLAYERS[match.bases[1]].name):""}</div>
-  <div class="base ${match.bases[2]?"occ":""}" id="b3">3루<br>${match.bases[2]?esc(PLAYERS[match.bases[2]].name):""}</div>
-  <div class="base ${match.bases[0]?"occ":""}" id="b1">1루<br>${match.bases[0]?esc(PLAYERS[match.bases[0]].name):""}</div>
-  <div class="base" id="mound">투수<br>${esc(PLAYERS[p].name)}</div><div class="base" id="home">홈 · 포수 ${esc(PLAYERS[def.deck.C].name)}</div>
-  <span class="defpos" style="left:18%;top:55%">SS</span><span class="defpos" style="right:18%;top:55%">2B</span>
-  <span class="defpos" style="left:6%;top:22%">LF</span><span class="defpos" style="left:47%;top:6%">CF</span><span class="defpos" style="right:6%;top:22%">RF</span>
-  <span class="defpos" style="left:16%;bottom:18%">3B</span><span class="defpos" style="right:16%;bottom:18%">1B</span></div>
- <p class="muted">수비 포지션: ${esc(defPos)}</p>
- ${match.over?`<div class="row"><button class="gold" onclick="match=null;render()">다음 경기</button></div>`:
- `<div class="row"><button class="gold" onclick="pitch()">투구 1개</button><button onclick="simPA()">타석 끝까지</button>
- <button onclick="simHalf()">이닝 진행</button><button onclick="simAll()">경기 끝까지</button>
- ${bat.isUser?`<button class="ghost" onclick="match.bunt=true;pitch()">번트</button><button class="ghost" onclick="steal()">도루 시도</button>`:""}
- </div>
- <div class="row" style="margin-top:8px">
- ${bat.isUser&&bench.length?`<select id="ph">${bench.map(id=>`<option value="${id}">대타: ${esc(PLAYERS[id].name)} ${PLAYERS[id].pos} ${eff(id,lv(id)).ovr}</option>`).join("")}</select><button class="ghost" onclick="pinchHit(document.getElementById('ph').value)">대타 투입</button>`:""}
- ${def.isUser&&relievers.length?`<select id="rp">${relievers.map(id=>`<option value="${id}">교체 투수: ${esc(PLAYERS[id].name)} ${eff(id,lv(id)).ovr}</option>`).join("")}</select><button class="ghost" onclick="changePitcher(document.getElementById('rp').value)">투수 교체</button>`:""}
- </div>`}
- <div class="row" style="margin-top:8px"><select id="oppSel">${TEAMS.map(t=>`<option value="${t.id}" ${t.id===match.oppId?"selected":""}>${t.name}</option>`).join("")}</select>
- <button class="ghost" onclick="newMatch(document.getElementById('oppSel').value);renderGame()">상대 바꿔 새 경기</button></div></div>
- <div class="panel"><b>경기 기록</b><div id="log">${match.log.map(esc).join("<br>")}</div></div>
- <div class="panel"><b>내 선수 누적 스탯</b>${statsTable()}</div>`}
-function renderGame(){if(tab==="game")vGame();renderHead()}
-function statsTable(){const rows=Object.entries(S.stats).filter(([,s])=>s.pa||s.ipOuts).sort((a,b)=>b[1].pa-a[1].pa).slice(0,20);
- if(!rows.length)return `<p class="muted">아직 기록이 없어요.</p>`;
- return `<table class="board"><tr><th>선수</th><th>타율</th><th>안타</th><th>홈런</th><th>타점</th><th>도루</th><th>이닝</th><th>탈삼진</th><th>승</th><th>패</th><th>세이브</th></tr>
- ${rows.map(([id,s])=>`<tr><td>${esc(PLAYERS[id].name)}</td><td>${s.ab?(s.h/s.ab).toFixed(3).slice(1):"-"}</td><td>${s.h}</td><td>${s.hr}</td><td>${s.rbi}</td><td>${s.sb}</td><td>${Math.floor(s.ipOuts/3)}.${s.ipOuts%3}</td><td>${s.kp}</td><td>${s.w}</td><td>${s.l}</td><td>${s.sv}</td></tr>`).join("")}</table>`}
-function vSeason(){const rows=[{name:"내 팀 ⭐",w:S.season.w,l:S.season.l,d:S.season.d},
- ...TEAMS.map(t=>({name:t.name,...(S.season.table[t.id]||{w:0,l:0,d:0})}))].sort((a,b)=>b.w-a.w||a.l-b.l);
- $("#app").innerHTML=`<div class="panel"><div class="big">시즌 순위</div><p class="muted">${S.season.game}경기째 · 내 경기 후 다른 구단 경기도 시뮬레이션돼 순위가 바뀌어요.</p>
- <table><tr><th>순위/팀</th><th>승</th><th>패</th><th>무</th><th>승률</th></tr>
- ${rows.map((r,i)=>`<tr><td>${i+1}. ${esc(r.name)}</td><td>${r.w}</td><td>${r.l}</td><td>${r.d}</td><td>${r.w+r.l?(r.w/(r.w+r.l)).toFixed(3).slice(1):"-"}</td></tr>`).join("")}</table>
- <p><button class="ghost" onclick="if(confirm('시즌을 초기화할까요? 카드·재화는 유지돼요')){const t={};TEAMS.forEach(x=>t[x.id]={w:0,l:0,d:0});S.season={game:1,w:0,l:0,d:0,table:t};save();render()}">시즌 초기화</button></p></div>
- <div class="panel"><b>선수 누적 스탯</b>${statsTable()}</div>`}
-const PRODUCTS=[["gems_60","보석 60개","₩1,100",60],["gems_330","보석 330개","₩5,500",330],["gems_760","보석 760개","₩11,000",760],["starter","스타터 패키지 (보석 600+코인 10000)","₩3,300",600]];
-async function buy(pid){const p=PRODUCTS.find(x=>x[0]===pid);
- if(!confirm(`[테스트 결제] ${p[1]} ${p[2]}\n실제 결제는 연동 전입니다. 테스트로 지급할까요?`))return;
- try{if(token&&serverOk){const j=await api("/api/shop","POST",{product:pid});S=j.state}else throw 0}
- catch(e){if(token&&serverOk)return alert(e.message);S.gems+=p[3];if(pid==="starter")S.coins+=10000}
- save();render();alert("테스트 지급 완료")}
-function watchAd(){let sec=5;modal(`<h3>📺 테스트 광고</h3><p class="muted">실제 광고 SDK 연동 전 테스트 광고입니다.</p><div class="big" id="adSec">${sec}초</div>`);
- const iv=setInterval(async()=>{sec--;const el=$("#adSec");if(el)el.textContent=sec+"초";
-  if(sec<=0){clearInterval(iv);try{if(token&&serverOk){const j=await api("/api/ad","POST",{});S=j.state}else throw 0}
-   catch(e){if(!(token&&serverOk))S.gems+=30}
-   save();modal(`<h3>광고 보상 💎30</h3><button class="gold" onclick="closeModal();render()">받기</button>`)}},1000)}
-function vShop(){$("#app").innerHTML=`<div class="panel"><div class="big">상점 (앱 내 과금)</div>
-<p class="muted">⚠️ 테스트 결제입니다. 실제 스토어 결제(Google Play Billing) 연동 전 단계로, 돈이 빠져나가지 않아요.</p>
-<div class="grid">${PRODUCTS.map(p=>`<div class="card" style="--c:#7c3aed"><b>${p[1]}</b><div class="big">${p[2]}</div><button class="gold" onclick="buy('${p[0]}')">구매(테스트)</button></div>`).join("")}</div></div>
-<div class="panel"><div class="big">광고 보상</div><p class="muted">⚠️ 테스트 광고입니다. 실제 광고 SDK(AdMob 등) 연동 전 단계예요. 5초 시청 시 💎30.</p>
-<button class="gold" onclick="watchAd()">광고 보고 💎30 받기</button></div>`}
-function vAccount(){$("#app").innerHTML=`<div class="panel"><div class="big">계정</div>
-${userName?`<p>로그인 중: <b>${esc(userName)}</b> ${serverOk?"(서버 저장)":""}</p><button onclick="logout()">로그아웃</button>`:
-`<p class="muted">가입/로그인하면 카드·덱·재화·시즌 기록이 서버에 플레이어별로 따로 저장돼요. 비밀번호는 해시로 저장됩니다. ${serverOk?"":"(지금은 서버가 없어 로컬 모드예요)"}</p>
-<div class="row"><input id="uid" placeholder="아이디"><input id="upw" type="password" placeholder="비밀번호">
-<button class="gold" onclick="auth('login')">로그인</button><button onclick="auth('register')">가입</button></div>`}
-<p class="muted">게스트로도 바로 플레이할 수 있어요(로컬 저장).</p></div>`}
-async function auth(kind){const username=$("#uid").value.trim(),password=$("#upw").value;
- if(!serverOk)return alert("서버가 연결되지 않았어요. Render 배포 후 로그인할 수 있어요.");
- try{const j=await api("/api/"+kind,"POST",{username,password,state:kind==="register"?S:undefined});
-  token=j.token;userName=j.username;S=j.state;localStorage.setItem("bb_token",token);localStorage.setItem("bb_user",userName);
-  localStorage.setItem("bb_state",JSON.stringify(S));alert(kind==="register"?"가입 완료! 현재 덱이 계정에 저장됐어요":"로그인 완료!");go("home")}
- catch(e){alert(e.message)}}
-function logout(){token="";userName="";localStorage.removeItem("bb_token");localStorage.removeItem("bb_user");render()}
-if(typeof window!=="undefined"){window.BB={newMatch,simAll,TEAMS,PLAYERS,get match(){return match},get S(){return S}}}
-if(document.getElementById("app")){if(!Object.keys(S.deck).length)autoDeck();render();checkServer()}
+  while(!match.over&&match.half===half&&match.inning===inn&&g++<60)simPA()}
+function simAll(){let g=0;while(match&&!match.over&&g++<200)simHalf()}
+function finish(){if(match.over)return;match.over=true;const u=match.user.score,o=match.opp.score;
+  const res=u>o?"승리":u<o?"패배":"무승부";log(`경기 종료 ${u}-${o} ${res}`);
+  const up=match.user.pitcher,starterId=match.user.starter;
+  if(u>o){stat(match.user.ipOuts>=15?starterId:up).w++;if(up!==starterId&&o>=u-3)stat(up).sv++}
+  if(u<o)stat(starterId).l++;
+  S.season.game++;if(u>o)S.season.w++;else if(u<o)S.season.l++;else S.season.d++;
+  const T=S.season.table;T[match.oppId]=T[match.oppId]||{w:0,l:0,d:0};
+  if(u>o)T[match.oppId].l++;else if(u<o)T[match.oppId].w++;else T[match.oppId].d++;
+  const others=TEAMS.filter(t=>t.id!==match.oppId).sort(()=>Math.random()-.5);
+  for(let i=0;i+1<others.length;i+=2){const a=others[i],b=others[i+1];
+    const win=Math.random()<.5?a:b,lose=win===a?b:a;T[win.id].w++;T[lose.id].l++}
+  const reward=u>o?800:u<o?300:500;S.coins+=reward;if(u>o)S.gems+=20;
+  log(`보상: 코인 ${reward}${u>o?", 보석 20":""}`);
+  save();
+  if(token&&serverOk)api("/api/reward","POST",{coins:0,gems:0}).catch(()=>{});
+  if(tab==="game")vGame();
+  showGameOver(u,o,res,reward)}
+function showGameOver(u,o,res,reward){
+  const cls=u>o?"win":u<o?"lose":"draw";
+  openModal(`<div class="over-badge ${cls}">${res}</div>
+    <div class="over-score num">${u} <span style="font-size:30px;color:var(--ds-text-mid)">-</span> ${o}</div>
+    <div class="over-vs">내 팀 vs ${esc(match?match.opp.name:"")}</div>
+    <div class="over-rewards"><span class="reward-chip">${icGen("g-coin")} +${reward.toLocaleString()}</span>${u>o?`<span class="reward-chip gem">${icGen("g-gem")} +20</span>`:""}</div>
+    <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal();if(tab==='game')render()">확인</button><button class="ds-btn ds-btn-gold" onclick="closeModal();go('season')">시즌 순위 보기</button></div>`,{boxCls:"over-box",kind:"gameover"})}
+/* ===== GAME VIEW ===== */
+function miniDiamond(){const B=match.bases;
+  return `<div class="mini-diamond"><svg viewBox="0 0 84 66" aria-hidden="true"><path d="M42 12 66 33 42 54 18 33Z" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.5"/></svg>
+    <span class="md-base b2 ${B[1]?"occ":""}"></span><span class="md-base b3 ${B[2]?"occ":""}"></span><span class="md-base b1 ${B[0]?"occ":""}"></span><span class="md-base hm"></span></div>`}
+function lineScoreTable(){const n=Math.max(9,match.line.user.length,match.line.opp.length);
+  const row=(label,arr,side)=>`<tr><td>${label}</td>${Array.from({length:n},(_,i)=>`<td>${arr[i]!==undefined?arr[i]:(match.inning===i+1&&!match.over?match.cur[side]:"-")}</td>`).join("")}<td><b style="color:var(--ds-gold)">${side==="user"?match.user.score:match.opp.score}</b></td><td>${side==="user"?match.user.hits:match.opp.hits}</td><td>${side==="user"?match.user.err:match.opp.err}</td></tr>`;
+  return `<table class="ds-table line-table"><tr><th>팀</th>${Array.from({length:n},(_,i)=>`<th>${i+1}</th>`).join("")}<th>R</th><th>H</th><th>E</th></tr>${row("내 팀",match.line.user,"user")}${row(esc(match.opp.name),match.line.opp,"opp")}</table>`}
+function vGame(){
+  if(!match)newMatch();
+  const b=curBatter(),p=curPitcher(),bat=batSide(),def=defSide(),B=match.bases;
+  const defPos=Object.entries(def.deck).filter(([s])=>s!=="DH").map(([s,id])=>`${s} ${PLAYERS[id].name}`).join(" · ");
+  const canBunt=bat.isUser&&!match.over, canPinch=bat.isUser&&!match.over, canChangeP=def.isUser&&!match.over, cs=canSteal();
+  $("#app").innerHTML=`<div class="view game-view">
+    <div class="game-vignette"></div>
+    <button class="score-bar" onclick="openLineScore()" aria-label="스코어보드 확대">
+      <div class="sb-side">내 팀</div>
+      <div class="sb-mid"><div class="sb-score num">${match.user.score}</div><div class="sb-inning">${match.inning}회 ${match.half==="top"?"초":"말"}</div><div class="sb-score num">${match.opp.score}</div></div>
+      <div class="sb-side away">${esc(match.opp.name)}</div>
+    </button>
+    <div class="game-hud">
+      <div class="g-widget g-players">
+        <div class="g-prow"><span class="g-tag bat">타자</span><span class="ell">${esc(PLAYERS[b].name)} · ${PLAYERS[b].pos}</span></div>
+        <div class="g-prow"><span class="g-tag pit">투수</span><span class="ell">${esc(PLAYERS[p].name)}<span class="pitch-c"> · ${def.pitchCount}구</span></span></div>
+      </div>
+      <div class="g-widget g-count">
+        <div class="cnt-group"><span class="cnt-letter b">B</span><div class="cnt-dots">${[0,1,2].map(i=>`<i class="cnt-dot ${i<Math.min(match.balls,3)?"on b":""}"></i>`).join("")}</div><span class="cnt-val num">${match.balls}</span></div>
+        <div class="cnt-group"><span class="cnt-letter s">S</span><div class="cnt-dots">${[0,1,2].map(i=>`<i class="cnt-dot ${i<Math.min(match.strikes,3)?"on s":""}"></i>`).join("")}</div><span class="cnt-val num">${match.strikes}</span></div>
+        <div class="cnt-group"><span class="cnt-letter o">O</span><div class="cnt-dots">${[0,1,2].map(i=>`<i class="cnt-dot ${i<Math.min(match.outs,3)?"on o":""}"></i>`).join("")}</div><span class="cnt-val num">${match.outs}</span></div>
+      </div>
+      <div class="g-widget g-bases">${miniDiamond()}<div class="md-labels"><span class="${B[1]?"on":""}">2루</span><span class="${B[2]?"on":""}">3루</span><span class="${B[0]?"on":""}">1루</span></div></div>
+    </div>
+    <button class="game-log" onclick="openFullLog()" aria-label="전체 경기 로그 보기">
+      <span class="log-tag">중계</span>
+      <div class="log-lines" id="logLines">${match.log.slice(0,2).map(l=>`<div class="log-line">${esc(l)}</div>`).join("")}</div>
+      <span class="log-more">전체 기록</span>
+    </button>
+    ${match.over?`<div class="game-over-bar"><button class="ds-btn ds-btn-gold" onclick="match=null;render()">다음 경기</button><button class="ds-btn ds-btn-glass" onclick="go('season')">시즌 순위 보기</button></div>`:
+    `<div class="action-bar">
+      <button class="act-btn gold" onclick="pitch()">${ic("ball")}<span>투구</span></button>
+      <button class="act-btn ${cs?"":"off"}" onclick="onSteal()">${ic("steal")}<span>도루</span></button>
+      <button class="act-btn ${canBunt?"":"off"}" onclick="onBunt()">${ic("bunt")}<span>번트</span></button>
+      <button class="act-btn ${canPinch?"":"off"}" onclick="onPinch()">${ic("pinch")}<span>대타</span></button>
+      <button class="act-btn ${canChangeP?"":"off"}" onclick="onChangePitcher()">${ic("pitcher")}<span>투수교체</span></button>
+      <button class="act-btn" onclick="openSkipSheet()">${ic("skip")}<span>스킵</span></button>
+    </div>`}
+    <div class="game-foot"><span class="def">수비: ${esc(defPos)}</span><span>내 팀 선공 · ${match.inning}회 ${match.half==="top"?"초":"말"} · 상대 ${esc(match.opp.name)}</span></div>
+  </div>`}
+function renderGame(){if(fastSim)return;if(tab==="game")vGame();renderHead()}
+function onSteal(){if(!match||match.over)return;if(!batSide().isUser){toast("공격 시에만 도루를 시도할 수 있어요");return}if(!canSteal()){toast("도루할 주자가 없어요");return}steal()}
+function onBunt(){if(!match||match.over)return;if(!batSide().isUser){toast("공격 시에만 번트를 지시할 수 있어요");return}match.bunt=true;pitch()}
+function onPinch(){if(!match||match.over)return;if(!batSide().isUser){toast("공격 시에만 대타를 투입할 수 있어요");return}
+  const bench=Object.keys(S.cards).filter(id=>PLAYERS[id].pos!=="P"&&!match.user.order.includes(id)).sort((a,b)=>eff(b,lv(b)).ovr-eff(a,lv(a)).ovr);
+  openSheet("대타 투입",bench.length?`<div class="sub" style="margin-bottom:8px">현재 타자: ${esc(PLAYERS[curBatter()].name)} → 교체할 선수를 선택하세요.</div><div class="sheet-list">${bench.map(id=>{const p=eff(id,lv(id));return `<button class="sheet-row" onclick="doPinch('${id}')"><span class="bench-bust bust-${bustOf(id)}" style="--tc:${teamOf(id).color}"></span><span class="bench-pos">${p.pos}</span><span class="bench-name">${esc(p.name)}</span><span class="bench-grade ${p.grade}">${p.grade}</span><span class="bench-ovr num">${p.ovr}</span></button>`}).join("")}</div>`:`<div class="sheet-empty">투입할 수 있는 벤치 타자가 없어요.</div>`)}
+function doPinch(id){closeModal();pinchHit(id)}
+function onChangePitcher(){if(!match||match.over)return;if(!defSide().isUser){toast("수비 이닝에만 투수를 교체할 수 있어요");return}
+  const rp=Object.keys(S.cards).filter(id=>PLAYERS[id].pos==="P"&&!match.user.usedPitchers.has(id)).sort((a,b)=>eff(b,lv(b)).ovr-eff(a,lv(a)).ovr);
+  openSheet("투수 교체",rp.length?`<div class="sub" style="margin-bottom:8px">현재 투수: ${esc(PLAYERS[curPitcher()].name)} · ${defSide().pitchCount}구</div><div class="sheet-list">${rp.map(id=>{const p=eff(id,lv(id));return `<button class="sheet-row" onclick="doChangePitcher('${id}')"><span class="bench-bust bust-${bustOf(id)}" style="--tc:${teamOf(id).color}"></span><span class="bench-pos">P</span><span class="bench-name">${esc(p.name)}</span><span class="bench-grade ${p.grade}">${p.grade}</span><span class="bench-ovr num">${p.ovr}</span></button>`}).join("")}</div>`:`<div class="sheet-empty">등판할 수 있는 불펜 투수가 없어요.</div>`)}
+function doChangePitcher(id){closeModal();changePitcher(id)}
+function openSkipSheet(){if(!match||match.over)return;
+  openSheet("스킵",`<div class="sub" style="margin-bottom:10px">하고 싶은 만큼 진행하고 멈출 수 있어요.</div>
+  <div class="sheet-grid">
+    <button class="ds-btn ds-btn-glass sheet-big" onclick="doSkip('pa')">타석 끝까지</button>
+    <button class="ds-btn ds-btn-glass sheet-big" onclick="doSkip('half')">이닝 진행</button>
+    <button class="ds-btn ds-btn-glass sheet-big" onclick="doSkip('all')">경기 끝까지</button>
+    <button class="ds-btn ds-btn-ghost sheet-big" onclick="closeModal()">닫기</button>
+  </div>`)}
+function doSkip(kind){closeModal();if(!match||match.over)return;fastSim=true;try{if(kind==="pa")simPA();else if(kind==="half")simHalf();else simAll()}finally{fastSim=false}renderGame()}
+function openLineScore(){if(!match)return;
+  openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
+    <div class="modal-title">스코어보드</div>
+    <div style="overflow-x:auto">${lineScoreTable()}</div>
+    <div class="line-actions"><select id="oppSel" aria-label="상대 구단 선택">${TEAMS.map(t=>`<option value="${t.id}" ${t.id===match.oppId?"selected":""}>${esc(t.name)} (${t.league} 리그)</option>`).join("")}</select>
+      <button class="ds-btn ds-btn-glass ds-btn-md" onclick="changeOpp()">상대 바꿔 새 경기</button></div>
+    <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal()">닫기</button></div>`,{boxCls:"line-box"})}
+function changeOpp(){const sel=$("#oppSel");const id=sel?sel.value:null;closeModal();newMatch(id);render()}
+function openFullLog(){if(!match)return;
+  openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
+    <div class="modal-title">경기 로그 · ${match.inning}회 ${match.half==="top"?"초":"말"} · ${match.user.score}-${match.opp.score}</div>
+    <div class="full-log">${match.log.map((l,i)=>`<div>${i===0?"<b>":"<span>"}${esc(l)}${i===0?"</b>":"</span>"}</div>`).join("")}</div>
+    <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal()">닫기</button></div>`,{boxCls:"line-box"})}
+
+/* ===== HUB: season / shop / ads ===== */
+function standingsRows(){
+  const rows=[{id:"ME",name:"내 팀",short:"내 팀",isMe:true,w:S.season.w,l:S.season.l,d:S.season.d},
+    ...TEAMS.map(t=>({id:t.id,name:t.name,short:t.short,isMe:false,...(S.season.table[t.id]||{w:0,l:0,d:0})}))];
+  const pct=r=>(r.w+r.l)?r.w/(r.w+r.l):0;
+  return rows.sort((a,b)=>pct(b)-pct(a)||b.w-a.w||a.l-b.l||a.name.localeCompare(b.name));
+}
+function rateText(num,den){if(!den)return "-";const s=(num/den).toFixed(3);return s.startsWith("0.")?s.slice(1):s}
+function pctText(r){return rateText(r.w,r.w+r.l)}
+function rankHTML(rows){
+  return `<table class="ds-table"><tr><th>순위</th><th>팀</th><th>승</th><th>패</th><th>무</th><th>승률</th></tr>
+  ${rows.map((r,i)=>`<tr class="${r.isMe?"me":""} ${i===0?"top":""}"><td>${i+1}${r.isMe?" ★":""}</td><td><div class="rank-team">${r.isMe?ic("star","emblem"):emblem(r.id)}<span>${esc(r.short)}</span></div></td><td>${r.w}</td><td>${r.l}</td><td>${r.d}</td><td>${pctText(r)}</td></tr>`).join("")}</table>`}
+function statsEntries(){return Object.entries(S.stats).filter(([,s])=>s.pa||s.ipOuts||s.w||s.l||s.sv)}
+function statsPreview(){const rows=statsEntries().filter(([,s])=>s.pa).sort((a,b)=>b[1].pa-a[1].pa).slice(0,3);
+  if(!rows.length)return `<div class="sub" style="padding:6px 2px">아직 기록이 없어요. 경기를 진행하면 선수 스탯이 쌓여요.</div>`;
+  return `<table class="ds-table"><tr><th>선수</th><th>타율</th><th>홈런</th><th>타점</th></tr>${rows.map(([id,s])=>`<tr><td>${esc(PLAYERS[id].name)}</td><td>${rateText(s.h,s.ab)}</td><td>${s.hr}</td><td>${s.rbi}</td></tr>`).join("")}</table>`}
+function statsTable(){
+  const rows=statsEntries().sort((a,b)=>(b[1].pa-a[1].pa)||(b[1].ipOuts-a[1].ipOuts)).slice(0,30);
+  if(!rows.length)return `<div class="sub" style="padding:16px 2px;text-align:center">아직 기록이 없어요. 경기를 진행하면 선수 스탯이 쌓여요.</div>`;
+  return `<table class="ds-table stats-table"><tr><th>선수</th><th>타율</th><th>안타</th><th>홈런</th><th>타점</th><th>도루</th><th>이닝</th><th>탈삼진</th><th>승</th><th>패</th><th>세이브</th></tr>
+  ${rows.map(([id,s])=>`<tr><td>${esc(PLAYERS[id].name)}</td><td>${rateText(s.h,s.ab)}</td><td>${s.h}</td><td>${s.hr}</td><td>${s.rbi}</td><td>${s.sb}</td><td>${Math.floor(s.ipOuts/3)}.${s.ipOuts%3}</td><td>${s.kp}</td><td>${s.w}</td><td>${s.l}</td><td>${s.sv}</td></tr>`).join("")}</table>`}
+function bonusOf(p){if(!p.gems||!p.price)return 0;const base=1100/60,per=p.price/p.gems;return Math.max(0,Math.round((base/per-1)*100))}
+function vHub(){
+  const rows=standingsRows();
+  const shop=PRODUCTS.map(p=>{const bonus=bonusOf(p),used=p.id==="starter"&&S.starterUsed,isStarter=p.id==="starter";
+    return `<div class="product-card ${isStarter?"featured gold":""}">
+      ${isStarter?'<span class="prod-limit">계정당 1회</span>':(bonus>0?`<span class="prod-bonus ${bonus>=20?"gold":""}">+${bonus}% 보너스</span>`:"")}
+      <div class="prod-ic ic-badge">${icGen("g-"+p.id.replace(/_/g,"-"))}</div>
+      <div class="prod-name">${p.name}</div>
+      <div class="prod-effect">보석 ${p.gems.toLocaleString()}${p.coins?` + 코인 ${p.coins.toLocaleString()}`:""}</div>
+      <div class="prod-price">₩${p.price.toLocaleString()}</div>
+      <button class="ds-btn ds-btn-gold prod-buy" onclick="buy('${p.id}')" ${used?"disabled":""}>${used?"구매 완료":"구매"}</button>
+    </div>`}).join("");
+  const adFull=S.adCount>=AD_DAILY_LIMIT;
+  $("#app").innerHTML=`<div class="view hub-view">
+    <div class="ds-panel hub-panel hub-season" ${hubFocus==="season"?'style="box-shadow:0 0 0 1px rgba(255,201,74,.35),0 10px 30px rgba(0,0,0,.45)"':""}>
+      <div class="hub-tabs">
+        <button class="hub-tab ${hubSeasonTab==="rank"?"on":""}" onclick="hubSeasonTab='rank';render()">시즌 순위</button>
+        <button class="hub-tab ${hubSeasonTab==="stats"?"on":""}" onclick="hubSeasonTab='stats';render()">선수 스탯</button>
+      </div>
+      <div class="hub-cap">시즌 ${S.season.game}경기째 · 내 경기 후 다른 구단 경기도 시뮬레이션돼요.</div>
+      <div class="hub-scroll">${hubSeasonTab==="rank"?rankHTML(rows):`<div class="stats-wrap">${statsTable()}</div>`}</div>
+      ${hubSeasonTab==="rank"?`<div class="hub-preview"><div class="hub-subhead">선수 스탯 미리보기 <span class="sub">타석 많은 순 상위 3명</span></div>${statsPreview()}</div>`:""}
+      <div class="hub-footer"><button class="ds-btn ds-btn-danger season-reset" onclick="askResetSeason()">시즌 초기화</button></div>
+    </div>
+    <div class="ds-panel hub-panel hub-shop" ${hubFocus==="shop"?'style="box-shadow:0 0 0 1px rgba(255,201,74,.35),0 10px 30px rgba(0,0,0,.45)"':""}>
+      <div class="panel-title">상점</div>
+      <div class="shop-grid">${shop}</div>
+      <div class="shop-note">※ 테스트 결제 · Google Play Billing 연동 전<br>돈이 빠져나가지 않는 테스트 지급 단계예요.</div>
+    </div>
+    <div class="ds-panel hub-panel hub-ad" ${hubFocus==="ad"?'style="box-shadow:0 0 0 1px rgba(255,201,74,.35),0 10px 30px rgba(0,0,0,.45)"':""}>
+      <div class="panel-title">광고 보상</div>
+      <div class="ad-body">
+        <div class="ad-tv ic-badge">${icGen("g-ad-reward")}</div>
+        <div class="ad-headline">광고 보고 보석 30개 받기</div>
+        <div class="ad-sub">5초 시청 후 즉시 지급</div>
+        <div class="ad-limit">오늘 <b>${S.adCount}/${AD_DAILY_LIMIT}회</b> 사용</div>
+        <button class="ds-btn ds-btn-gold ad-btn" onclick="watchAd()" ${adFull?"disabled":""}>${adFull?"오늘 한도 완료":"광고 보기"}</button>
+        <div class="ad-reset">매일 자정(한국 시간) 한도가 초기화돼요</div>
+      </div>
+      <div class="ad-note">※ 테스트 광고 · AdMob 연동 전</div>
+    </div>
+  </div>`}
+function askResetSeason(){openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
+  <div class="modal-title center">시즌을 초기화할까요?</div>
+  <div class="info-text" style="text-align:center">순위표와 시즌 전적, 누적 스탯이 초기화됩니다.<br><b>보유 카드·덱·코인·보석은 그대로 유지돼요.</b></div>
+  <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">취소</button><button class="ds-btn ds-btn-danger" onclick="doResetSeason()">초기화</button></div>`,{boxCls:"confirm-box"})}
+function doResetSeason(){const t={};TEAMS.forEach(x=>t[x.id]={w:0,l:0,d:0});S.season={game:1,w:0,l:0,d:0,table:t};S.stats={};
+  closeModal();save();render();toast("시즌을 초기화했어요")}
+function buy(pid){
+  const p=PRODUCTS.find(x=>x.id===pid);if(!p)return;
+  if(p.id==="starter"&&S.starterUsed){toast("스타터 패키지는 계정당 1회만 구매할 수 있어요");return}
+  openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
+    <div class="modal-title">테스트 결제</div>
+    <div class="confirm-line"><span>${p.name}</span><b>₩${p.price.toLocaleString()}</b></div>
+    <div class="confirm-line"><span>지급 효과</span><b>보석 ${p.gems.toLocaleString()}${p.coins?` + 코인 ${p.coins.toLocaleString()}`:""}</b></div>
+    ${p.id==="starter"?'<div class="confirm-line"><span>구매 한도</span><b>계정당 1회</b></div>':""}
+    <div class="confirm-warn">※ 테스트 결제입니다. 실제 스토어 결제(Google Play Billing) 연동 전 단계로, 돈이 빠져나가지 않아요.</div>
+    <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">취소</button><button class="ds-btn ds-btn-gold" onclick="confirmBuy('${p.id}')">테스트 지급</button></div>`,{boxCls:"confirm-box",kind:"buy"})}
+async function confirmBuy(pid){
+  const p=PRODUCTS.find(x=>x.id===pid);if(!p)return;
+  try{
+    if(token&&serverOk){const j=await api("/api/shop","POST",{product:pid});S=normalize(j.state)}
+    else{
+      if(p.id==="starter"&&S.starterUsed)throw new Error("스타터 패키지는 계정당 1회만 구매할 수 있어요");
+      S.gems+=p.gems||0;S.coins+=p.coins||0;if(p.id==="starter")S.starterUsed=true;
+    }
+    closeModal();save();render();pulseChip("gem");pulseChip("coin");toast("테스트 지급 완료");
+  }catch(e){
+    closeModal();save();render();
+    openModal(`<div class="modal-title center">구매할 수 없어요</div><div class="info-text" style="text-align:center">${esc(e.message||String(e))}</div><div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal();render()">확인</button></div>`,{boxCls:"confirm-box"});
+  }
+}
+function normalizeAdDay(){if(S.adDate!==todayKey()){S.adDate=todayKey();S.adCount=0}}
+function watchAd(){
+  if(adRingTimer)return;
+  normalizeAdDay();
+  if(S.adCount>=AD_DAILY_LIMIT){toast(`오늘 광고 보상 한도를 모두 사용했어요 (${S.adCount}/${AD_DAILY_LIMIT})`);return}
+  const C=471.2;
+  openModal(`<div class="modal-title center">테스트 광고</div>
+    <div class="sub" style="text-align:center">실제 광고 SDK 연동 전 테스트 광고입니다. 5초가 지나면 보상이 지급돼요.</div>
+    <div class="ad-ring"><svg viewBox="0 0 170 170" aria-hidden="true"><circle class="ring-bg" cx="85" cy="85" r="75"/><circle class="ring-fg" id="adRingFg" cx="85" cy="85" r="75" style="stroke-dashoffset:0"/></svg><div class="ring-num" id="adSec">5</div></div>
+    <div class="sub" style="text-align:center">광고를 끝까지 보면 보석 30개를 드려요.</div>`,{kind:"ad"});
+  const start=Date.now();
+  adRingTimer=setInterval(()=>{
+    const el=$("#adSec"),ring=$("#adRingFg");
+    if(!el){clearInterval(adRingTimer);adRingTimer=null;return}
+    const elapsed=Date.now()-start,frac=Math.min(1,elapsed/5000),remain=Math.max(0,Math.ceil(5-elapsed/1000));
+    if(el.textContent!==String(remain))el.textContent=String(remain);
+    if(ring)ring.style.strokeDashoffset=String(C*frac);
+    if(elapsed>=5000){clearInterval(adRingTimer);adRingTimer=null;grantAd()}
+  },100);
+}
+async function grantAd(){
+  try{
+    if(token&&serverOk){const j=await api("/api/ad","POST",{});S=normalize(j.state)}
+    else{
+      normalizeAdDay();
+      if(S.adCount>=AD_DAILY_LIMIT)throw new Error(`오늘 광고 보상 한도를 모두 사용했어요 (${S.adCount}/${AD_DAILY_LIMIT})`);
+      S.adCount++;S.adDate=todayKey();S.gems+=30;
+    }
+    save();render();pulseChip("gem");
+    openModal(`<div class="modal-title center">광고 보상</div>
+      <div style="display:flex;justify-content:center;margin:12px 0 4px"><span class="reward-chip gem" style="height:60px;font-size:24px;padding:0 26px">${icGen("g-gem")} 보석 +30</span></div>
+      <div class="sub" style="text-align:center">테스트 광고 보상이 지급됐어요. 오늘 ${S.adCount}/${AD_DAILY_LIMIT}회 사용</div>
+      <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal();render()">받기</button></div>`,{boxCls:"confirm-box",kind:"adReward"});
+  }catch(e){
+    openModal(`<div class="modal-title center">광고 보상</div><div class="info-text" style="text-align:center">${esc(e.message||String(e))}</div><div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal();render()">확인</button></div>`,{boxCls:"confirm-box"});
+  }
+}
+
+/* ===== SETTINGS / ACCOUNT ===== */
+function openSettings(){settingsView="main";renderSettings()}
+function soundNotice(kind){toast(`${kind}은 아직 준비 중이에요 (미탑재 · 기본 꺼짐)`)}
+function renderSettings(){
+  let body="";
+  if(settingsView==="main"){
+    body=`<div class="set-section">
+      <div class="set-sec-title">사운드</div>
+      <div class="set-row"><div><div class="set-label">${ic("music")} BGM</div><div class="set-sub">미탑재 · 기본 꺼짐 (준비 중)</div></div><button class="ds-switch" role="switch" aria-checked="false" aria-label="BGM" onclick="soundNotice('BGM')"></button></div>
+      <div class="set-row"><div><div class="set-label">${ic("sound")} 효과음</div><div class="set-sub">미탑재 · 기본 꺼짐 (준비 중)</div></div><button class="ds-switch" role="switch" aria-checked="false" aria-label="효과음" onclick="soundNotice('효과음')"></button></div>
+    </div>
+    <div class="set-section">
+      <div class="set-sec-title">계정</div>
+      <div class="set-row"><div><div class="set-label">${ic("user")} ${userName?esc(userName):"게스트 (로컬 저장)"}</div><div class="set-sub">${serverOk?"서버 연결됨 · 아이디별 저장":"로컬 모드 · 이 기기에만 저장"}</div></div><button class="ds-btn ds-btn-ghost set-btn" onclick="settingsView='account';renderSettings()">${userName?"계정 관리":"로그인 / 가입"}</button></div>
+    </div>
+    <div class="set-section">
+      <div class="set-row"><button class="ds-btn ds-btn-ghost set-btn" style="flex:1" onclick="settingsView='support';renderSettings()">${ic("info")} 고객지원</button><button class="ds-btn ds-btn-ghost set-btn" style="flex:1" onclick="settingsView='terms';renderSettings()">${ic("shield")} 약관·개인정보</button></div>
+    </div>
+    <div class="ver-line">스타디움 나이트 카드 베이스볼 v1.0.0</div>`;
+  }else if(settingsView==="account"){
+    body=`<button class="link-btn" style="margin-bottom:8px" onclick="settingsView='main';renderSettings()">${ic("back")} 설정으로</button>
+      ${userName?`<div class="acct-logged"><div><div class="acct-name">${esc(userName)}</div><div class="sub">${serverOk?"서버에 저장 중":"서버 연결 안 됨"}</div></div><button class="ds-btn ds-btn-danger set-btn" onclick="logout()">${ic("logout")} 로그아웃</button></div>`:
+      `<div class="acct-note" style="margin-bottom:8px">아이디와 비밀번호를 만들면 카드·덱·재화·시즌 기록이 서버에 플레이어별로 저장돼요. 비밀번호는 해시로 저장됩니다.${serverOk?"":"<br><b>지금은 서버가 없어 로컬 모드예요.</b>"}</div>
+      <div class="acct-form">
+        <div class="acct-inputs"><input class="ds-input" id="uid" placeholder="아이디 (2자 이상)" autocomplete="username"><input class="ds-input" id="upw" type="password" placeholder="비밀번호 (4자 이상)" autocomplete="current-password"></div>
+        <div class="acct-btns"><button class="ds-btn ds-btn-gold" onclick="auth('login')">로그인</button><button class="ds-btn ds-btn-glass" onclick="auth('register')">가입</button></div>
+      </div>
+      <div class="acct-note" style="margin-top:8px">게스트로도 바로 플레이할 수 있어요(이 기기 로컬 저장).</div>`}`;
+  }else if(settingsView==="support"){
+    body=`<button class="link-btn" style="margin-bottom:8px" onclick="settingsView='main';renderSettings()">${ic("back")} 설정으로</button>
+      <div class="info-text"><b>고객지원</b>
+게임을 이용하다 불편한 점이나 버그가 있으면 앱 스토어 등록 정보의 지원 연락처로 알려주세요.
+될 수 있으면 <b>기기 종류, 화면 크기, 어떤 상황에서 문제가 생겼는지</b>를 함께 적어 주시면 빠르게 확인할 수 있어요.
+
+현재 이 버전은 <b>테스트 결제·테스트 광고</b> 단계입니다. 실제 요금은 청구되지 않아요.</div>`;
+  }else if(settingsView==="terms"){
+    body=`<button class="link-btn" style="margin-bottom:8px" onclick="settingsView='main';renderSettings()">${ic("back")} 설정으로</button>
+      <div class="info-text"><b>약관 · 개인정보 요약</b>
+· 수집 항목: 아이디, 비밀번호(단방향 해시 저장). 게스트는 기기 로컬에만 저장됩니다.
+· 이용 목적: 플레이어별 카드·덱·재화·시즌 기록 저장 및 서버 동기화.
+· 보관: 서버 계정 데이터는 탈퇴 요청 전까지 보관됩니다. 게스트 데이터는 기기 저장소를 지우면 삭제됩니다.
+· 제3자 제공: 없음. 결제·광고는 현재 테스트 지급 단계로 실제 결제 정보나 광고 식별자를 수집하지 않습니다.
+
+정식 출시 전 최종 이용약관과 개인정보 처리방침 링크가 연결됩니다.</div>`;
+  }
+  openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button><div class="modal-title">설정</div>${body}`,{boxCls:"settings-box",kind:"settings"});
+}
+async function auth(kind){
+  const username=($("#uid")?$("#uid").value:"").trim(),password=($("#upw")?$("#upw").value:"");
+  if(!serverOk){toast("서버가 연결되지 않았어요 (로컬 모드)");return}
+  if(username.length<2||password.length<4){toast("아이디 2자 이상, 비밀번호 4자 이상으로 해주세요");return}
+  try{
+    const j=await api("/api/"+kind,"POST",{username,password,state:kind==="register"?S:undefined});
+    token=j.token;userName=j.username;S=normalize(j.state);
+    localStorage.setItem("bb_token",token);localStorage.setItem("bb_user",userName);localStorage.setItem("bb_state",JSON.stringify(S));
+    settingsView="main";render();renderSettings();
+    toast(kind==="register"?"가입 완료! 현재 덱이 계정에 저장됐어요":"로그인 완료!");
+  }catch(e){toast(e.message||String(e))}
+}
+function logout(){token="";userName="";localStorage.removeItem("bb_token");localStorage.removeItem("bb_user");save();render();settingsView="main";renderSettings();toast("로그아웃했어요. 게스트로 계속할 수 있어요.")}
+
+/* ===== expose for QA ===== */
+if(typeof window!=="undefined"){window.BB={get S(){return S},get token(){return token},get serverOk(){return serverOk},get tab(){return tab},get match(){return match},get selSlot(){return selSlot},
+  newMatch,simAll,go,render,draw,showResultModal,openOdds,openSettings,openLineScore,watchAd,autoDeck,TEAMS,PLAYERS,ODDS,enterGame,onBack,setState:function(x){S=normalize(x);save();render()}}}
+if(document.getElementById("app")){boot()}

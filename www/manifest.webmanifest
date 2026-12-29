@@ -1,0 +1,14 @@
+{
+  "name": "스타디움 나이트 카드 베이스볼",
+  "short_name": "스타디움 나이트",
+  "description": "야간 구장을 배경으로 한 오리지널 야구 카드 수집·육성 게임",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#07101E",
+  "theme_color": "#07101E",
+  "icons": [
+    { "src": "icon_192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon_512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
