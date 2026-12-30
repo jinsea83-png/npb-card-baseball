@@ -1,3 +1,16 @@
 node_modules/
 .DS_Store
 *.log
+__pycache__/
+*.pyc
+*.pyo
+tools/fonts_src/
+work_tiles/
+tools/app.js.orig
+tools/__pycache__/
+tools/probe*.py
+tools/smoke.py
+tools/qa_out.txt
+tools/qa_run.log
+node_modules/
+deliverables*/

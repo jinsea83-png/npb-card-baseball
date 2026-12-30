@@ -1,4 +1,4 @@
-package com.jinsea.npbcardbaseball;
+package com.jinguni.stadiumnight;
 
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;

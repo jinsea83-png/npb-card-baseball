@@ -5,14 +5,15 @@
 
 ## 실행
 
-- 로컬 모드: `public/index.html`을 열거나 `야구카드-실행파일.html` 단일 파일을 브라우저에서 엽니다. (서버 없이 기기 로컬 저장)
-- 서버 모드: `node server.js` → `http://localhost:8080` (계정별 서버 저장, `/api/*`)
+- 오프라인 연습 모드: `public/index.html`을 열거나 `야구카드-실행파일.html` 단일 파일을 브라우저에서 엽니다. (서버 없이 기기 로컬 저장 · HUD에 '오프라인 연습 · 보상 없음' 배지 · 리그 경기만 연습으로 진행되고 보상·결과는 저장되지 않아요)
+- 온라인 서버 권위 모드(v1.3.0): Edge Function `api`(Supabase) 또는 로컬 Mock `node mock-api/server.mjs --port 8791` → `http://127.0.0.1:8791/` (Mock은 `public/` 정적 서빙 + `/v1/*` API). 세이브·재화·가챠·육성·경기 정산·PvP·우편·출석·미션을 서버 RPC가 계산·기록합니다.
+- 레거시 `node server.js` → `http://localhost:8080` 는 v1.3.0부터 **읽기 전용**(health·login·me만, 나머지는 410 LEGACY_READ_ONLY)입니다.
 - 빌드: `node build-www.js` → `public/` 전체를 `www/`로 복사 + `야구카드-실행파일.html` 생성
 - Capacitor: `www/`가 `webDir`. Android는 `MainActivity`에 `android:screenOrientation="sensorLandscape"`를 지정해 가로 고정(웹 폴백은 세로 진입 시 90° 회전 contain 스케일).
 
 ## 화면 구성 (STADIUM NIGHT)
 
-- 타이틀/로딩 → 홈 로비(이벤트 배너, 8개 메뉴 타일: 경기·대전·랭킹·덱·뽑기·시즌·상점·광고보상 — 한글 라벨은 512×256 WebP 아트워크에 직접 베이크, 추천 선수, 다음 상대)
+- 타이틀/로딩 → 홈 로비(이벤트 배너, 8개 메뉴 타일: 경기·대전·랭킹·덱·뽑기·시즌·상점·광고보상 — 라벨은 512×256 WebP 아트워크에 직접 베이크(v1.3.1: ko 원본 + en/ja/zh-TW 4× 슈퍼샘플 신규 베이크), 추천 선수, 다음 상대)
 - 상단 퀵메뉴(아이콘 + 빨간 알림 점): 출석(7일 캘린더) · 미션(일일/주간 진행도·개별/모두 받기) · 우편함(시스템/시즌/티어 보상 일괄 수령·읽음 처리) · 설정
 - 대전(PvP): 가상 매니저 32명 풀(`public/pvp-data.js`, `PVP.mode="local"` → 향후 `"server"` API 교체 구조)과 내 RP±350 위치 4명 매칭·무료 새로고침·상대 실제 라인업과 9이닝 경기·RP/전체 랭킹 변동·연승 보너스·일일 10회 한도. 화면에 `연습 · 가상 유저 데이터 (서버 연동 준비됨)` 배지 표시
 - 랭킹: 전체/주간 랭킹 탭(가상 매니저 32명 + 내 팀 = 33행, 내 순위 고정 행·강조 행 실시간 재정렬), 티어(브론즈~마스터) 보상 안내/수령
@@ -27,7 +28,7 @@
 - 등급 확률: SSR 5% · SR 20% · R 45% · N 30% (등급 결정 후 해당 풀에서 균등)
 - 카드 1장당 확률: SSR 0.50%(10명) · SR 0.40%(50명) · R 0.82%(55명) · N 1.03%(29명)
 - 30회 천장: 30회 이내 SSR 1장 보장 (SSR 획득 시 0으로 초기화)
-- 10연차 SR 이상 1장 보장: 로컬 모드와 서버 `/api/gacha`가 동일 규칙 (10번째 카드에서 앞 9장에 SSR/SR이 없으면 SR 이상, 천장 조건이면 SSR 우선)
+- 10연차 SR 이상 1장 보장: 서버 RPC(`rpc_gacha_npb`, 확률표 단일 소스 `notices_remote_config.gacha_rates`)가 같은 규칙으로 처리 (10번째 카드에서 앞 9장에 SSR/SR이 없으면 SR 이상, 천장 조건이면 SSR 우선)
 - 뽑기 비용: 1회 보석 60 / 10회 보석 540 (10% 할인)
 - 스타터 패키지: 계정·상태당 1회 구매 제한 (`starterUsed`, 서버 강제)
 - 광고 보상: 보석 30, 하루 5회 제한 (한국 시간 자정 초기화, 서버 강제)
@@ -35,6 +36,29 @@
 - 스태미나(⚡)는 도입하지 않았습니다.
 - BGM: 실제 악기 연주 트랙 3곡 번들(`public/bgm/home.mp3`·`match.mp3`·`gacha.mp3`, 합성음·비프음 없음). 기본 켜짐, 설정에서 끄면 유지(`bgmSet`). 화면 매핑: 홈·덱·상점·광고보상·대전·랭킹=home, 경기(리그·PvP)=match, 뽑기·시즌 허브=gacha. 뒤로가기·`visibilitychange hidden`·`pagehide`·`blur`·Capacitor pause·`MainActivity onPause/onStop`에서 즉시 정지, 포그라운드 복귀 시에만 재개.
 - v1.1.0 localStorage 상태: `bb_state`에 `pvp`(RP·전적·연승·일일 횟수·주간 RP·티어 보상 수령), `att`(출석), `missions`(일일/주간 카운터·수령), `mailbox`(우편함), `settings.speed` 추가.
+
+## v1.3.1 업데이트 (versionName 1.3.1 · versionCode 8 · applicationId `com.jinguni.stadiumnight`) — 4개 국어 + 통합 후속 패키지
+
+- **4개 국어(한국어 · English · 日本語 · 繁體中文)**: 144명 선수 표시 이름(`name_ko`/`name_en`/`name_ja`/`name_zh_tw`, ID·일러스트·등번호·스탯·포지션·구단 데이터 불변)과 구단 12개·리그 2개·전 화면 UI/모달/안내문(430개 문자열) 전수 번역(`public/i18n.js`). 브라우저 언어 자동 감지(`ko*`→ko, `ja*`→ja, `zh-Hant*/zh-TW*/zh-HK*/zh-MO*`→zh-TW, 그 외 en) + 타이틀·설정의 4버튼 수동 전환(`localStorage 'lang'` 유지, 44px 이상).
+- **폰트·타일**: Noto Sans KR/JP/TC 서브셋 `woff2` 번들(`public/fonts/`, 3개 0.69MB)로 번체·일본어 두부(□) 0건. 홈 타일 8종은 ko 원본 + en/ja/zh-TW 신규 베이크(총 32장, CSS `html[data-lang]` 분기).
+- **360px 최장 영문명 QA**: 최장 17자 선수명(예: `Tsubasa Takahashi`)을 카드 앞(full, clamp 폰트·2줄), 뽑기 결과 카드(뒤), 타순 라인업(`T. Takahashi` shortName), 경기 스코어보드·PvP 랭킹(`shortName`+ellipsis)에 배치해 잘림·오버플로 0건 검증.
+- **가상 창작 면책 문구 4개 국어**: 타이틀 하단·설정/정보 화면·스토어 설명 초안(`deliverables-v1.3.1/STORE_DISCLAIMER.md`) 3곳에 확정 원문 그대로 반영.
+- **앱 고유 ID 통일**: 구 앱 ID → `com.jinguni.stadiumnight` (Android `namespace`/`applicationId`, `capacitor.config.ts appId`, `strings.xml`, `MainActivity` 패키지 이동, iOS `bundleId` 기준).
+- **직전 메모 정리**: 온라인 홈 좌상단 `게스트 · 게스트 · 온라인` 중복 표기 수정, 오프라인 차단 모달 한국어 받침 조사(을/를) 헬퍼 적용, `supabase/tests/__pycache__/*.pyc` 제거+`.gitignore`, 패치/ZIP에서 `__pycache__` 제외.
+- **호환 유지**: `localStorage` 키·API 스키마·v1.2.1/v1.3.0 세이브 무손실 마이그레이션 유지, 오디오(BGM 3·SFX 10) SHA-256 무변경, Web Audio 오실레이터 0.
+- 상세 보고: `deliverables-v1.3.1/REPORT.md`
+
+## v1.3.0 업데이트 (versionName 1.3.0 · versionCode 7) — 서버 권위 전환 선행 패키지 (M1~M2)
+
+- **StateAdapter(온라인/오프라인 분리)**: 온라인일 때 세이브·재화·가챠·강화·한계돌파·합성·스킬칩·경기 정산·PvP·우편·출석·미션·티어 보상이 Supabase Edge Function `api`(`/v1/*`) + Postgres RPC로 처리됩니다. 오프라인이면 **오프라인 연습**(HUD 상단 `오프라인 연습 · 보상 없음` 배지)으로, 리그 경기 연습만 가능하고 결과·보상은 저장되지 않습니다.
+- **제거된 구 경로**: 전체 세이브를 덮어쓰던 구 저장 요청과 테스트 지급형 상점·광고 호출이 클라이언트·로컬 `server.js`에서 모두 제거됐습니다. `server.js`는 읽기 전용 레거시입니다. `render.yaml`의 `DB_PATH=/tmp/db.json` 위험과 대체(Supabase) 안내를 주석으로 명시했습니다.
+- **계정**: 익명(게스트) 세션으로 시작 → 설정 > 계정에서 **이메일 OTP** 또는 **Google 로그인**으로 연동(게스트 진행 유지). 이미 다른 계정에 연동된 이메일/Google이면 기존 계정의 서버 세이브로 전환(게스트 취향만 반영). 구 `server.js` 계정은 90일 유예(2027-03-30까지) 안에 1회 이전.
+- **충돌 복구(409 CONFLICT_REV)**: 다른 기기에서 먼저 진행돼 저장이 거절되면 `GET /v1/saves/npb`로 서버 상태를 먼저 다시 불러와 맞추고 안내합니다.
+- **무손실 마이그레이션**: v1.2.1 로컬 세이브(`bb_state`)를 첫 온라인 연결 때 1회 자동 이전(전 필드 diff 0, 원본은 `bb_state_pre_v130_backup`에 백업).
+- **서버 자산**: `supabase/migrations/`(스키마·RLS 정책 0개·`ledger_post`·`idem`·`rate_limit`·npb_players 144명 시드·핵심 RPC 12종·보조 RPC), `supabase/verify_invariants.sql`, Edge `supabase/functions/api/` 골격, 로컬 `mock-api/server.mjs`.
+- **Android 설정 초안**: `targetSdk/compileSdk 36` · AGP 8.9.1 · R8(`minifyEnabled`/`shrinkResources`, `proguard-rules.pro`) · `network_security_config.xml`(평문 금지·시스템 CA만) · `versionCode 7` / `versionName "1.3.0"` · `applicationId` 유지. 릴리스 서명키는 `keystore.properties`(gitignore) 또는 CI 시크릿으로만 주입합니다(하드코딩 없음).
+- **오디오 무변경**: BGM 3곡·SFX 10종 SHA-256 동일, Web Audio 오실레이터 0건, 뒤로가기·백그라운드 즉시 정지 유지.
+- 상세 보고·한계·적용 가이드: `deliverables-v1.3.0/REPORT.md`
 
 ## v1.2.1 업데이트 (versionName 1.2.1 · versionCode 6)
 

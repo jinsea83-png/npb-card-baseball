@@ -1,14 +1,14 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace "com.jinsea.npbcardbaseball"
+    namespace "com.jinguni.stadiumnight"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.jinsea.npbcardbaseball"
+        applicationId "com.jinguni.stadiumnight"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 6
-        versionName "1.2.1"
+        versionCode 8
+        versionName "1.3.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,10 +16,35 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // v1.3.0: 릴리스 업로드 키는 CI 시크릿/로컬 keystore.properties 에서만 읽는다.
+    //   keystore.properties·*.jks 는 .gitignore 대상이며, 키·비밀번호를 이 파일에 하드코딩하지 않는다.
+    //   (Play App Signing 등록 전제: 앱 서명 키는 Google, 업로드 키는 우리 것)
+    def keystoreProps = rootProject.file('keystore.properties')
+    def hasReleaseKeystore = keystoreProps.exists()
+    signingConfigs {
+        release {
+            if (hasReleaseKeystore) {
+                def props = new Properties()
+                keystoreProps.withInputStream { props.load(it) }
+                storeFile rootProject.file(props['storeFile'])
+                storePassword props['storePassword']
+                keyAlias props['keyAlias']
+                keyPassword props['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // R8: Java/Kotlin 축소·난독화 + 미사용 리소스 제거. (WebView 자산의 JS는 별도 minify 대상 — 보고서 참고)
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // keystore.properties 가 없으면 서명 설정을 비워 둔다(디버그 인증서로 릴리스 제출 금지 → unsigned 로 남음)
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            } else {
+                logger.warn("⚠ keystore.properties 없음: release 빌드는 서명되지 않습니다. CI 시크릿으로 업로드 키를 주입하세요.")
+            }
         }
     }
 }

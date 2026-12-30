@@ -1,3 +1,8 @@
+# ⚠️ v1.3.0: 이 파일은 구 server.js(레거시)용이다 — 신규 배포에 쓰지 않는다.
+#   문제: DB_PATH=/tmp/db.json 은 Render 무료 파일시스템(휘발성)이라 재배포·재시작·슬립 시 계정 전체가 사라진다.
+#   v1.3.0 대체 구조: Supabase Edge Function `api` + Postgres(supabase/migrations)가 세이브·재화·가챠를 서버 권위로 저장.
+#   레거시를 굳이 유지해야 하면 DB_PATH 를 영속 디스크(유료 플랜) 또는 외부 Postgres 로 지정하고,
+#   server.js 는 읽기 전용(로그인·/api/me)으로만 90일(2027-03-30까지) 운영 후 서비스·테이블을 삭제한다.
 services:
   - type: web
     name: npb-card-baseball
@@ -7,4 +12,6 @@ services:
     startCommand: node server.js
     envVars:
       - key: DB_PATH
-        value: /tmp/db.json
+        value: /tmp/db.json   # ⚠️ 휘발성(임시) 경로 — 운영 금지. 영속 볼륨 경로 또는 외부 DB로 교체하세요.
+      - key: LEGACY_READ_ONLY
+        value: "true"          # v1.3.0: 구 쓰기 엔드포인트 전면 폐쇄(읽기 전용)

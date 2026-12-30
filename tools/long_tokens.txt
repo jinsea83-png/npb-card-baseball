@@ -1,0 +1,683 @@
+
+===== k056 (n=2) L225 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+  <div class="modal-title center">오프라인 연습 모드</div>
+  <div class="offline-banner"><span class="off-dot"></span>오프라인 연습 · 보상 없음</div>
+  <div class="info-text" style="text-align:center">지금은 온라인 서버에 연결되어 있지 않아 <b>{1}</b>을(를) 이용할 수 없어요.<br>오프라인에서는 리그 경기 연습만 진행되고 결과·보상은 저장되지 않아요.<br>온라인으로 연결하면 서버 세이브로 이어서 진행할 수 있어요.</div>
+  <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">닫기</button><button class="ds-btn ds-btn-gold" id="offlineConnectBtn" onclick="closeModal();reconnectOnline()">온라인 연결</button></div>
+
+===== k057 (n=3) L230 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+  <div class="modal-title center">{1}</div><div class="info-text" style="text-align:center">{2}</div>
+  <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal();render()">확인</button></div>
+
+===== k058 (n=4) L235 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+      <div class="modal-title center">온라인 · 서버 저장</div>
+      <div class="online-banner"><span class="net-dot"></span>온라인 연결됨 · 서버가 재화·카드·전적을 관리해요</div>
+      <div class="confirm-line"><span>계정</span><b>{1}</b></div>
+      <div class="confirm-line"><span>세이브 버전(rev)</span><b class="num">{2}</b></div>
+      {3}
+      <div class="info-text" style="text-align:left">· 리그 경기·뽑기·강화·합성·한계돌파·우편·PvP·출석·미션은 서버가 계산하고 기록해요.<br>· 다른 기기에서 먼저 진행돼 충돌(409 CONFLICT_REV)이 나면 <b>GET /saves/npb</b>로 서버 상태를 먼저 다시 불러와 맞춘 뒤 안내해요.<br>· 게스트는 기기를 바꾸면 이어서 할 수 없어요. 설정 &gt; 계정에서 이메일 OTP 또는 Google로 연동하세요.</div>
+      <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">닫기</button><button class="ds-btn ds-btn-gold" onclick="closeModal();settingsView='account';renderSettings()">계정 연동</button></div>
+
+===== k063 (n=1) L243 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+      <div class="modal-title center">오프라인 연습 모드</div>
+      <div class="offline-banner"><span class="off-dot"></span>오프라인 연습 · 보상 없음</div>
+      <div class="info-text" style="text-align:left">지금은 서버에 연결되어 있지 않아요.<br>· 리그 경기는 <b>연습</b>으로만 진행되고 결과·보상·시즌 기록은 저장되지 않아요.<br>· 뽑기·강화·합성·한계돌파·우편·PvP·상점은 온라인 연결 후 이용할 수 있어요.<br>· 온라인으로 연결하면 서버 세이브를 불러오고, 이 기기의 v1.2.1 세이브는 1회 자동으로 이어져요.</div>
+      <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">닫기</button><button class="ds-btn ds-btn-gold" id="connReconnectBtn" onclick="closeModal();reconnectOnline()">온라인 연결</button></div>
+
+===== k066 (n=2) L252 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+      <div class="modal-title center">온라인 전환 완료</div>
+      <div class="online-banner"><span class="net-dot"></span>온라인 연결됨 · 서버 세이브 기준으로 진행해요</div>
+      <div class="info-text" style="text-align:left">{1}<br>이제 재화·카드·경기 결과는 서버가 계산하고 기록해요.<br>다른 기기에서 먼저 진행된 상태라면 충돌(409) 시 서버 상태를 다시 불러와 맞춰요.</div>
+      <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal();render()">확인</button></div>
+
+===== k079 (n=10) L314 =====
+<div class="ds-card tile {0}" style="--tc:{1}">
+    <div class="tile-art bust-{2}"></div>
+    <div class="tile-top"><span class="tile-grade">{3}</span><span class="tile-ovr num">{4}</span></div>
+    {5}
+    <div class="tile-pos">{6}</div>
+    <div class="tile-bottom"><div class="tile-name">{7}</div><div class="tile-sub">LV +{8} · 보유 {9}장</div></div>
+  </div>
+
+===== k082 (n=4) L338 =====
+<button class="ds-profile" onclick="openSettings()" aria-label="프로필 및 설정 열기">
+    <span class="ds-profile-avatar">{0}</span>
+    <span class="ds-profile-text"><span class="ds-profile-lv" style="display:block">감독 Lv.{1}</span><span class="ds-profile-sub" style="display:block">{2} · {3}</span></span>
+  </button>
+
+===== k084 (n=1) L364 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+  <div class="modal-title center">게임을 종료할까요?</div>
+  <div class="info-text" style="text-align:center">타이틀 화면으로 돌아갑니다. 진행 상황은 이 기기에 자동 저장돼요.</div>
+  <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">취소</button><button class="ds-btn ds-btn-gold" onclick="exitToTitle()">종료</button></div>
+
+===== k096 (n=6) L479 =====
+<div class="fx-hr {0}"><div class="fx-hr-rays"></div><div class="fx-hr-inner"><div class="fx-hr-top">{1}</div><div class="fx-hr-main">홈런!</div><div class="fx-hr-sub">{2} · {3}점 홈런{4} · 비거리 {5}m</div></div></div>
+
+===== k103 (n=6) L536 =====
+<div class="view home-view">
+    <div class="home-left">
+      <div class="ds-panel home-banner">
+        <span class="banner-tag">EVENT</span>
+        <div class="banner-title">신규 시즌 개막</div>
+        <div class="banner-sub">10연차 뽑기 SR 이상 1장 보장</div>
+        <div class="banner-date">기간 12.29 ~ 1.11 · 시즌 {0}경기째</div>
+        <button class="ds-btn ds-btn-gold ds-btn-sm banner-more" onclick="go('gacha')">자세히 보기</button>
+        <div class="banner-art"><i></i><i></i><i></i></div>
+        <div class="banner-dots"><i class="on"></i><i></i><i></i></div>
+      </div>
+      <div class="home-tiles">
+        <button class="ds-menu-tile primary" aria-label="경기" onclick="go('game')"><span class="tile-art t-game" aria-hidden="true"></span></button>
+        <button class="ds-menu-tile" aria-label="대전" onclick="go('pvp')"><span class="tile-art t-pvp" aria-hidden="true"></span></button>
+        <button class="ds-menu-tile" aria-label="랭킹" onclick="go('ranking')"><span class="tile-art t-ranking" aria-hidden="true"></span></button>
+        <button class="ds-menu-tile" aria-label="덱" onclick="go('deck')"><span class="tile-art t-deck" aria-hidden="true"></span></button>
+        <button class="ds-menu-tile" aria-label="뽑기" onclick="go('gacha')"><span class="tile-art t-gacha" aria-hidden="true"></span></button>
+        <button class="ds-menu-tile" aria-label="시즌" onclick="go('season')"><span class="tile-art t-season" aria-hidden="true"></span></button>
+        <button class="ds-menu-tile" aria-label="상점" onclick="go('shop')"><span class="tile-art t-shop" aria-hidden="true"></span></button>
+        <button class="ds-menu-tile" aria-label="광고보상" onclick="go('ad')"><span class="tile-art t-ad" aria-hidden="true"></span></button>
+      </div>
+    </div>
+    <div class="home-right">
+      <div class="home-right-head"><div class="h2">추천 선수</div><button class="link-btn" onclick="go('gacha')">전체 보기</button></div>
+      <div class="home-feature">{1}</div>
+      <div class="ds-panel home-next">
+        <div class="next-info"><span class="next-tag">다음 상대</span><div class="next-name">{2}</div><div class="next-meta">{3} 리그 · 시즌 {4}경기째</div></div>
+        {5}
+      </div>
+    </div>
+  </div>
+
+===== k107 (n=5) L601 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+    <div class="modal-title">출석 체크 <span class="sub" style="margin-left:8px;font-weight:700">누적 {1}일</span></div>
+    <div class="sub">매일 한 번 출석하고 7일 연속 보상을 받아요. 7일째에는 큰 보상이 준비되어 있어요.</div>
+    <div class="att-cal">{2}</div>
+    <div class="att-foot"><div class="att-note">{3}</div>
+      {4}</div>
+
+===== k130 (n=15) L655 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+    <div class="modal-title">미션</div>
+    <div class="ms-tabs">
+      <button class="ms-tab {1}" onclick="openMissions('d')">일일 미션{2}</button>
+      <button class="ms-tab {3}" onclick="openMissions('w')">주간 미션{4}</button>
+    </div>
+    <div class="ms-top"><div class="ms-gauge"><div class="sub">{5} · {6}/{7} 완료 · {8} 초기화</div><div class="ds-progress"><i style="width:{9}%"></i></div></div>
+      <button class="ds-btn {10}" id="msClaimAll" style="height:44px;font-size:15px" onclick="claimAllMissions('{11}')" {12}>모두 받기{13}</button></div>
+    <div class="ms-list">{14}</div>
+
+===== k144 (n=6) L695 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+    <div class="mail-head"><div class="modal-title" style="margin:0;padding:0;border:none">우편함 <span class="sub" style="margin-left:8px;font-weight:700">{1}통</span></div>
+      <button class="ds-btn {2}" id="mailClaimAll" style="height:44px;font-size:15px" onclick="claimAllMail()" {3}>모두 받기{4}</button></div>
+    <div class="sub" style="margin-bottom:8px">시스템·시즌·티어 보상과 안내 우편입니다. 보상이 있는 우편은 모두 받기로 한 번에 수령할 수 있어요.</div>
+    <div class="mail-list">{5}</div>
+
+===== k146 (n=8) L704 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+    <button class="link-btn" style="margin-bottom:6px" onclick="mailView=null;renderMailModal()">{1} 우편함으로</button>
+    <div class="mail-detail">
+      <div class="modal-title" style="margin-bottom:4px;padding-right:48px">{2}</div>
+      <div class="mail-meta" style="font-size:12px;color:var(--ds-text-mid);font-weight:700;display:flex;gap:8px;align-items:center"><span class="mail-tag">{3}</span><span>{4}</span></div>
+      <div class="mail-detail-body">{5}</div>
+      {6}
+      <div class="modal-foot">{7}<button class="ds-btn ds-btn-glass" onclick="closeModal()">닫기</button></div>
+    </div>
+
+===== k161 (n=4) L748 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+    <div class="modal-title">티어 보상</div>
+    <div class="sub">대전(PvP) RP가 티어 기준에 도달하면 각 티어 보상을 한 번만 받을 수 있어요. 현재 RP <b style="color:var(--ds-gold-hi)">{1}</b> · {2}</div>
+    <div class="tw-list">{3}</div>
+
+===== k168 (n=23) L779 =====
+<div class="view pvp-view">
+    <div class="ds-panel pvp-left">
+      <div class="pv-me-head"><div class="pv-me-name">{0}</div>{1}</div>
+      <span class="pv-demo-badge" style="align-self:flex-start">가상 매니저 32명 · {2}</span>
+      <div class="pv-rp-box">
+        <div class="pv-rp-top"><span class="pv-rp-label">내 RP</span><span class="pv-rp-num num">{3}</span></div>
+        <div class="tier-prog"><div class="tier-prog-top"><span>{4}</span><span>{5}</span></div>
+          <div class="ds-progress"><i style="width:{6}%"></i></div></div>
+        <div class="pv-rank-line"><span>전체 랭킹</span><b>#{7} <span style="font-size:12px;color:var(--ds-text-mid);font-weight:700">/ {8}명</span></b></div>
+      </div>
+      <div class="pv-stat-grid">
+        <div class="pv-stat"><span>전적</span><b>{9}승 {10}패</b></div>
+        <div class="pv-stat"><span>연승</span><b style="color:{11}">{12}연승</b></div>
+        <div class="pv-stat"><span>오늘 대전</span><b>{13}/{14}</b></div>
+      </div>
+      <div class="sub" style="line-height:1.5">상대 매니저의 실제 라인업과 9이닝 경기를 치러요. 승리하면 RP와 랭킹이 오르고, 연승 보너스와 티어 보상이 기다려요.</div>
+      <div class="pv-next-rw">
+        <div class="pv-next-rw-top"><span>{15}</span><span>{16}</span></div>
+        <div class="pv-next-rw-body">{17}</div>
+        <div class="pv-next-rw-note">{18}</div>
+      </div>
+      <div class="pv-bonus-note"><b>연승 보너스</b> · 2연승부터 코인 보너스, 3연승마다 보석 +20</div>
+      <div class="pv-actions">
+        <button class="ds-btn ds-btn-gold" onclick="openTierRewards()">{19} 티어 보상</button>
+        <button class="ds-btn ds-btn-glass" onclick="go('ranking')">{20} 랭킹 보기</button>
+      </div>
+    </div>
+    <div class="pvp-right">
+      <div class="pv-right-head">
+        <div><span class="pv-right-title">상대 선택</span><span class="pv-right-sub">내 RP ±350 근처 매니저 4명 · 무료 새로고침</span></div>
+        <button class="pv-refresh" id="pvpRefresh" onclick="refreshOpps(true)">{21} 새로고침</button>
+      </div>
+      <div class="pv-grid" id="pvpGrid">{22}</div>
+    </div>
+  </div>
+
+===== k179 (n=20) L820 =====
+<div class="opp-card" data-opp="{0}">
+    <div class="opp-top">
+      <div class="opp-ace bust-{1}" style="--tc:{2}" aria-hidden="true"></div>
+      <div class="opp-id">
+        <div class="opp-band-top">{3}<span class="sub" style="font-weight:800">{4}</span></div>
+        <div class="opp-name">{5}</div>
+        <div class="opp-team">{6} · {7}승 {8}패</div>
+      </div>
+    </div>
+    <div class="opp-body">
+      <div class="opp-stats"><span style="color:{9};font-weight:900">{10}</span><span>OVR <b>{11}</b></span><span style="margin-left:auto">에이스 <b>{12}</b></span></div>
+      <div class="opp-rp-row"><span class="opp-rp">RP<b class="num">{13}</b></span><span class="opp-exp"><span class="exp-chip win">승 +{14} RP</span><span class="exp-chip lose">패 -{15} RP</span></span></div>
+      <div class="opp-note">주포 {16}</div>
+      <button class="ds-btn ds-btn-gold opp-fight" onclick="startPvp('{17}')" {18}>{19}</button>
+    </div>
+  </div>
+
+===== k192 (n=23) L879 =====
+<div class="over-badge {0}">{1}</div>
+    <div class="over-score num">{2} <span style="font-size:30px;color:var(--ds-text-mid)">-</span> {3}</div>
+    <div class="over-vs">내 팀 vs {4} 감독 ({5}) · 대전(PvP)</div>
+    <div class="pv-result-row">
+      <div class="pv-result-box"><span>RP</span><b class="num">{6} → {7}</b><em class="{8}">{9}{10} RP</em></div>
+      <div class="pv-result-box"><span>전체 랭킹</span><b class="num">#{11} → #{12}</b><em class="{13}">{14}</em></div>
+      <div class="pv-result-box"><span>연승</span><b class="num">{15}연승</b><em class="{16}">{17}</em></div>
+    </div>
+    {18}
+    <div class="over-rewards"><span class="reward-chip">{19} +{20}</span>{21}</div>
+    {22}
+    <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal();go('ranking')">랭킹 보기</button><button class="ds-btn ds-btn-gold" onclick="closeModal();go('pvp');refreshOpps(false)">다음 대전</button></div>
+
+===== k201 (n=14) L901 =====
+<tr class="{0} {1}" data-rank="{2}">
+      <td><span class="{3}">{4}</span></td>
+      <td><div class="rk-name">{5}<div style="min-width:0"><div class="rk-name-text">{6}{7}</div><div class="rk-team">{8}</div></div></div></td>
+      <td>{9}</td>
+      <td class="num">{10}</td>
+      <td class="rk-wl">{11}승 {12}패</td>
+      <td class="rk-rp num">{13}</td>
+    </tr>
+
+===== k204 (n=28) L910 =====
+<div class="view ranking-view">
+    <div class="ds-panel rank-main">
+      <div class="rank-head">
+        <div class="rank-tabs">
+          <button class="rank-tab {0}" id="tabRankAll" onclick="setRankTab('all')">전체 랭킹</button>
+          <button class="rank-tab {1}" id="tabRankWeekly" onclick="setRankTab('weekly')">주간 랭킹</button>
+        </div>
+        <div class="rank-head-right"><span class="pv-demo-badge">연습 · 가상 유저 데이터 (서버 연동 준비됨)</span>
+        <button class="ds-btn ds-btn-gold ds-btn-sm" onclick="openTierRewards()">{2} 티어 보상</button></div>
+      </div>
+      <div class="rank-cap">{3}</div>
+      <div class="rank-scroll" id="rankScroll"><table class="rank-table">
+        <tr><th style="width:60px">순위</th><th>매니저</th><th style="width:98px">티어</th><th style="width:56px">OVR</th><th style="width:104px">승-패</th><th style="width:84px">RP</th></tr>
+        {4}</table></div>
+      <div class="rank-sticky" id="rankSticky">
+        <span class="rs-rank">#{5}</span>
+        <span class="rs-name">{6} · {7}</span>
+        <span class="rs-val">전적 <b>{8}승 {9}패</b></span>
+        <span class="rs-val">OVR <b>{10}</b></span>
+        <span class="rs-val rs-rp">{11} RP <b class="num">{12}</b></span>
+      </div>
+    </div>
+    <div class="ds-panel rank-side">
+      <div class="pv-me-head"><div class="pv-me-name">{13}</div>{14}</div>
+      <div class="pv-rp-box">
+        <div class="pv-rp-top"><span class="pv-rp-label">전체 RP</span><span class="pv-rp-num num">{15}</span></div>
+        <div class="tier-prog"><div class="tier-prog-top"><span>{16}</span><span>{17}</span></div><div class="ds-progress"><i style="width:{18}%"></i></div></div>
+        <div class="pv-rank-line"><span>주간 랭킹</span><b>#{19}</b></div>
+        <div class="pv-rank-line"><span>전체 랭킹</span><b>#{20} <span style="font-size:12px;color:var(--ds-text-mid)">/ {21}명</span></b></div>
+      </div>
+      <div class="pv-stat-grid">
+        <div class="pv-stat"><span>전적</span><b>{22}승 {23}패</b></div>
+        <div class="pv-stat"><span>연승</span><b>{24}연승</b></div>
+        <div class="pv-stat"><span>최고 연승</span><b>{25}</b></div>
+      </div>
+      <div class="sub" style="font-weight:800;color:var(--ds-cyan-hi);margin-top:2px">티어 현황</div>
+      <div class="tier-list">{26}</div>
+      <div class="pv-actions"><button class="ds-btn ds-btn-gold" onclick="openTierRewards()">{27} 티어 보상 안내 · 수령</button></div>
+    </div>
+  </div>
+
+===== k211 (n=15) L960 =====
+<div class="view gacha-view">
+    <div class="gacha-left">
+      <div class="ds-panel gacha-compare">
+        <div class="compare-head"><div class="h2">카드 등급 비교</div><div class="sub">구단 컬러 · 포지션 · 능력치</div></div>
+        <div class="compare-row">{0}</div>
+      </div>
+      <div class="ds-panel gacha-owned">
+        <div class="owned-head"><div class="h2">보유 카드 <span class="count">{1}종</span></div><div class="sub">타일을 눌러 상세 보기 · 강화는 중복 1장 + 코인 500</div></div>
+        <div class="owned-scroll"><div class="owned-grid">{2}</div></div>
+      </div>
+    </div>
+    <div class="ds-panel gacha-side">
+      <div class="side-title">카드 뽑기</div>
+      <div class="side-sub">10연차 SR 이상 1장 보장</div>
+      <div class="pity-box">
+        <div class="pity-top"><span>천장 진행</span><b>{3}/30</b></div>
+        <div class="ds-progress"><i style="width:{4}%"></i></div>
+        <div class="pity-note">30회 이내 SSR 1장 보장 · SSR 획득 시 0으로 초기화</div>
+      </div>
+      <div class="rate-chips">{5}</div>
+      <button class="ds-btn ds-btn-gold draw-btn" onclick="draw(10)"><span>10회 뽑기</span><span class="cost">{6}540</span><span class="off">10% 할인</span></button>
+      <button class="ds-btn ds-btn-glass draw-btn" onclick="draw(1)"><span>1회 뽑기</span><span class="cost">{7}60</span></button>
+      <button class="ds-btn ds-btn-ghost" style="height:48px;font-size:17px" onclick="openOdds()">{8} 확률 보기</button>
+      <div class="side-note">{9}</div>
+      <div class="side-guide">
+        <div class="g-row">{10}<span><b>10연차 10% 할인</b> — 1회 60개, 10회 540개 (정가 600개)</span></div>
+        <div class="g-row">{11}<span><b>30회 천장</b> — 30회 이내 SSR 1장 보장, 뽑기 결과·확률 보기에서 항상 확인 가능</span></div>
+        <div class="g-row">{12}<span><b>중복 카드 활용</b> — 중복 1장 + 코인 500으로 LV을 +5까지 강화</span></div>
+      </div>
+      <div class="spacer"></div>
+      <div class="side-foot"><span>보유 카드</span><b>{13}종</b></div>
+      <div class="side-foot" style="border-top:none;padding-top:0"><span>현재 천장</span><b>{14}/30</b></div>
+    </div>
+  </div>
+
+===== k212 (n=5) L968 =====
+<div class="own-cell">
+          <button onclick="openCardDetail('{0}')" aria-label="{1} 카드 상세" style="display:block;border-radius:12px">{2}</button>
+          <button class="own-enh" onclick="enhance('{3}')">{4}</button>
+        </div>
+
+===== k215 (n=3) L997 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+  <div class="modal-title center">보석이 부족해요</div>
+  <div class="info-text" style="text-align:center">필요한 보석: {1}개 · 보유: {2}개<br>출석·미션·우편함·PvP 보상으로 보석을 모아 보세요.</div>
+  <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">닫기</button><button class="ds-btn ds-btn-gold" onclick="closeModal();openMissions('d')">미션 보기</button></div>
+
+===== k217 (n=9) L1038 =====
+<div class="result-inner">
+    {0}
+    <div class="result-title">{1}</div>
+    <div class="result-grid {2}">{3}</div>
+    <div class="result-summary"><span>신규<b>{4}</b></span><span>중복<b>{5}</b></span></div>
+    <div class="result-btns"><button class="ds-btn ds-btn-ghost" onclick="openOdds()">확률 보기</button><button class="ds-btn ds-btn-gold" onclick="closeModal();render()">확인</button></div>
+    <div class="result-rates">{6}</div>
+    <div class="result-pity">30회 천장 SSR 보장 · 10연차 SR 이상 1장 보장 · 현재 천장 {7}/30</div>
+    <button class="result-skip {8}" id="resultSkip" onclick="skipReveal()">스킵</button>
+  </div>
+
+===== k221 (n=4) L1055 =====
+<button class="modal-close" onclick="closeOdds()" aria-label="닫기">{0}</button>
+    <div class="modal-title">확률 보기</div>
+    <table class="odds-table">
+      <tr><th>등급</th><th>등급 확률</th><th>풀 인원</th><th>카드 1장당 확률</th></tr>
+      {1}
+    </table>
+    <div class="odds-notes">
+      <div><b>추첨 방식</b> — 먼저 등급 확률(SSR 5% · SR 20% · R 45% · N 30%)로 등급을 정한 뒤, 해당 등급 풀({2})에서 균등하게 1장을 뽑습니다. 총 144명.</div>
+      <div><b>30회 천장</b> — 30회 연속 SSR이 나오지 않으면 30번째 추첨은 SSR로 확정됩니다. SSR을 얻으면 천장 카운트가 0으로 초기화됩니다. (현재 {3}/30)</div>
+      <div><b>10연차 보장</b> — 10연차 뽑기에서는 앞 9장에 SSR·SR이 없으면 10번째 카드가 SR 이상으로 확정됩니다. 10번째 카드가 천장(SSR 확정) 조건이면 SSR이 우선합니다.</div>
+      <div><b>적용 범위</b> — 온라인에서는 서버 RPC(rpc_gacha_npb)가 같은 확률표(notices_remote_config.gacha_rates)로 추첨·차감·천장을 처리합니다. 오프라인 연습에서는 뽑기를 이용할 수 없어요.</div>
+    </div>
+    <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeOdds()">닫기</button></div>
+
+===== k230 (n=4) L1093 =====
+<div class="chip-slot empty"><span class="chip-ico">{0}</span><div class="chip-meta"><b>스킬 슬롯 {1}</b><span>비어 있음 · 스킬 칩을 장착하세요</span></div><button class="ds-btn ds-btn-glass ds-btn-sm" onclick="openChipPicker('{2}',{3})">장착</button></div>
+
+===== k231 (n=5) L1095 =====
+<div class="chip-slot on"><span class="chip-ico">{0}</span><div class="chip-meta"><b>{1}</b><span>{2}</span></div><button class="ds-btn ds-btn-ghost ds-btn-sm" onclick="unequipChip('{3}',{4})">해제</button></div>
+
+===== k234 (n=31) L1099 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+    <div class="detail-box">
+      {1}
+      <div class="detail-info">
+        <div class="detail-name">{2}</div>
+        <div class="detail-team">{3}<span>{4} · {5} 리그</span><span class="hand-tag {6}">{7}</span></div>
+        <div class="detail-rows">
+          <div class="detail-row"><span>등급 · 포지션</span><b style="color:{8}">{9} · {10}</b></div>
+          <div class="detail-row"><span>OVR</span><b class="num">{11}</b></div>
+          <div class="detail-row"><span>강화</span><b>LV +{12} / +5</b></div>
+          <div class="detail-row"><span>한계돌파</span><b class="detail-lb">{13} <span style="font-size:12px;color:var(--ds-text-mid)">{14}/5</span></b></div>
+          <div class="detail-row"><span>여분 중복</span><b>{15}장</b></div>
+          <div class="detail-row"><span>보유 {16} 칩</span><b>{17}개</b></div>
+        </div>
+        <div class="chip-slots">{18}</div>
+        <div class="detail-actions">
+          <button class="ds-btn ds-btn-gold" onclick="enhance('{19}',true)">{20} 강화</button>
+          <button class="ds-btn {21}" onclick="askLimitBreak('{22}')" {23}>{24} 한계돌파</button>
+          <button class="ds-btn ds-btn-glass" onclick="askSynth('{25}')">{26} 합성</button>
+        </div>
+        <div class="sub" style="font-size:12px;line-height:1.45">{27}<br>강화: 중복 1장 + 코인 500 → LV +1(최대 +5) · 합성: 중복 {28}장 + 코인 {29} → {30} 스킬 칩 1개</div>
+      </div>
+    </div>
+
+===== k239 (n=8) L1127 =====
+<button class="chip-row" data-chip="{0}" onclick="equipChip('{1}',{2},'{3}')">
+    <span class="chip-ico">{4}</span>
+    <span class="chip-meta"><b>{5}</b><span>{6}</span></span>
+    <span class="chip-count">보유 {7}개</span></button>
+
+===== k253 (n=20) L1154 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+    <div class="modal-title center">한계돌파 +{1}</div>
+    <div class="sub" style="text-align:center;margin-bottom:10px">{2} · {3} → {4}</div>
+    <div class="confirm-line"><span>OVR</span><b>{5} → <span style="color:var(--ds-gold-hi)">{6}</span> (+{7})</b></div>
+    <div class="confirm-line"><span>능력치</span><b>전 능력치 +{8} ({9} 등급 상승폭)</b></div>
+    <div class="confirm-line"><span>필요 중복 카드</span><b style="color:{10}">{11}장 (보유 여분 {12}장)</b></div>
+    <div class="confirm-line"><span>필요 코인</span><b style="color:{13}">{14} (보유 {15})</b></div>
+    {16}
+    {17}
+    <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">취소</button><button class="ds-btn ds-btn-gold" id="lbConfirmBtn" onclick="doLimitBreak('{18}')" {19}>한계돌파 실행</button></div>
+
+===== k260 (n=13) L1175 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+    <div class="modal-title center">중복 카드 합성</div>
+    <div class="sub" style="text-align:center;margin-bottom:10px">{1} · 여분 중복 {2}장 → {3} 스킬 칩 1개</div>
+    <div class="confirm-line"><span>소비 중복 카드</span><b style="color:{4}">{5}장 (보유 여분 {6}장)</b></div>
+    <div class="confirm-line"><span>소비 코인</span><b style="color:{7}">{8} (보유 {9})</b></div>
+    <div class="confirm-line"><span>합성 결과</span><b>{10} 스킬 칩 1개 (무작위)</b></div>
+    <div class="confirm-warn">스킬 칩은 카드 상세의 스킬 슬롯(최대 2개)에 장착해 경기 계산에 반영할 수 있어요.</div>
+    <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">취소</button><button class="ds-btn ds-btn-gold" id="synthConfirmBtn" onclick="doSynth('{11}')" {12}>합성하기</button></div>
+
+===== k262 (n=8) L1191 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+      <div class="modal-title center">합성 성공!</div>
+      <div class="chip-row" style="margin:6px 0 12px"><span class="chip-ico">{1}</span><span class="chip-meta"><b>{2}</b><span>{3}</span></span><span class="chip-count">보유 {4}개</span></div>
+      <div class="info-text" style="text-align:center">{5}의 중복 카드로 <b>{6} 스킬 칩</b>을 만들었어요(서버 추첨).<br>카드 상세의 스킬 슬롯에서 장착할 수 있어요.</div>
+      <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal();render();openCardDetail('{7}')">카드로 돌아가기</button><button class="ds-btn ds-btn-gold" onclick="closeModal();render()">확인</button></div>
+
+===== k268 (n=17) L1238 =====
+<div class="ord-row" data-order="{0}" data-slot="{1}">
+      <span class="ord-no">{2}번</span>
+      <span class="bench-bust bust-{3}" style="--tc:{4}"></span>
+      <span class="bench-name" title="{5} · {6}">{7}</span>
+      <span class="hand-tag {8}">{9}</span>
+      <b class="bench-ovr num">{10}</b>
+      <button class="ord-btn" onclick="moveBatting({11},-1)" {12} aria-label="{13}번 타자를 위로">▲</button>
+      <button class="ord-btn" onclick="moveBatting({14},1)" {15} aria-label="{16}번 타자를 아래로">▼</button>
+    </div>
+
+===== k274 (n=5) L1265 =====
+<button class="ord-btn" onclick="moveBullpen({0},-1)" {1} aria-label="불펜 위로">▲</button><button class="ord-btn" onclick="moveBullpen({2},1)" {3} aria-label="불펜 아래로">▼</button><button class="staff-btn off" onclick="toggleBullpen('{4}')">불펜 제외</button>
+
+===== k277 (n=5) L1268 =====
+<div class="bench-sec">선발 투수</div>{0}
+    <div class="bench-sec" style="margin-top:8px">불펜진 {1}/{2}</div>{3}
+    <div class="bench-sec" style="margin-top:8px">대기 투수</div>{4}
+    <div class="order-note">불펜은 최대 5명. 경기 수비 중 [투수교체]에서 불펜 등록 순서대로 등판하고, 미등록 시 보유 투수 OVR 순으로 자동 등판합니다.</div>
+
+===== k294 (n=9) L1306 =====
+<div class="view deck-view">
+    <div class="deck-top">
+      <div class="deck-count">라인업 <b>{0}/10</b></div>
+      <div class="deck-power"><span>팀 전투력</span><b class="num">{1}</b></div>
+      <div class="deck-hint">{2}</div>
+    </div>
+    <div class="deck-main">
+      <div class="deck-field bg-field">{3}</div>
+      <div class="ds-panel deck-bench">
+        <div class="bench-tabs">
+          <button class="bench-tab {4}" id="tabLineupBench" onclick="setLineupTab('bench')">선수</button>
+          <button class="bench-tab {5}" id="tabLineupOrder" onclick="setLineupTab('order')">타순</button>
+          <button class="bench-tab {6}" id="tabLineupStaff" onclick="setLineupTab('staff')">투수진</button>
+        </div>
+        <div class="bench-scroll">{7}</div>
+        {8}
+      </div>
+    </div>
+  </div>
+
+===== k338 (n=8) L1479 =====
+<div class="over-badge {0}">{1}</div>
+    <div class="over-score num">{2} <span style="font-size:30px;color:var(--ds-text-mid)">-</span> {3}</div>
+    <div class="over-vs">내 팀 vs {4}</div>
+    {5}
+    {6}
+    <div class="over-rewards">{7}</div>
+    <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal();if(tab==='game')render()">확인</button><button class="ds-btn ds-btn-gold" onclick="closeModal();go('season')">시즌 순위 보기</button></div>
+
+===== k343 (n=34) L1499 =====
+<div class="view game-view{0}">
+    <div class="game-vignette"></div>
+    <button class="score-bar" onclick="openLineScore()" aria-label="스코어보드 확대">
+      <div class="sb-side">내 팀</div>
+      <div class="sb-mid"><div class="sb-score num">{1}</div><div class="sb-inning">{2}회 {3}</div><div class="sb-score num">{4}</div></div>
+      <div class="sb-side away">{5}</div>
+    </button>
+    {6}
+    <div class="game-hud">
+      <div class="g-widget g-players">
+        <div class="g-prow"><span class="g-tag bat">타자</span><span class="ell">{7} · {8}</span><span class="hand-tag {9}">{10}</span><span class="plat-badge {11}">상성 {12}</span></div>
+        <div class="g-prow"><span class="g-tag pit">투수</span><span class="ell">{13}<span class="pitch-c"> · {14}구</span></span><span class="hand-tag {15}">{16}</span><span class="role-chip">{17}</span></div>
+      </div>
+      <div class="g-widget g-count">
+        <div class="cnt-group"><span class="cnt-letter b">B</span><div class="cnt-dots">{18}</div><span class="cnt-val num">{19}</span></div>
+        <div class="cnt-group"><span class="cnt-letter s">S</span><div class="cnt-dots">{20}</div><span class="cnt-val num">{21}</span></div>
+        <div class="cnt-group"><span class="cnt-letter o">O</span><div class="cnt-dots">{22}</div><span class="cnt-val num">{23}</span></div>
+      </div>
+      <div class="g-widget g-bases">{24}<div class="md-labels"><span class="{25}">2루</span><span class="{26}">3루</span><span class="{27}">1루</span></div></div>
+    </div>
+    <button class="game-log" onclick="openFullLog()" aria-label="전체 경기 로그 보기">
+      <span class="log-tag">중계</span>
+      <div class="log-lines" id="logLines">{28}</div>
+      <span class="log-more">전체 기록</span>
+    </button>
+    {29}
+    <div class="game-foot"><span class="def">수비: {30}</span><span>내 팀 선공 · {31}회 {32} · 상대 {33}</span></div>
+  </div>
+
+===== k347 (n=0) L1524 =====
+<div class="game-over-bar"><button class="ds-btn ds-btn-gold" onclick="closeModal();go('pvp');refreshOpps(false)">다음 대전</button><button class="ds-btn ds-btn-glass" onclick="go('ranking')">랭킹 보기</button></div>
+
+===== k348 (n=0) L1524 =====
+<div class="game-over-bar"><button class="ds-btn ds-btn-gold" onclick="match=null;render()">다음 경기</button><button class="ds-btn ds-btn-glass" onclick="go('season')">시즌 순위 보기</button></div>
+
+===== k349 (n=10) L1525 =====
+<div class="action-bar">
+      <button class="act-btn gold" onclick="pitch()">{0}<span>투구</span></button>
+      <button class="act-btn {1}" onclick="onSteal()">{2}<span>도루</span></button>
+      <button class="act-btn {3}" onclick="onBunt()">{4}<span>번트</span></button>
+      <button class="act-btn {5}" onclick="onPinch()">{6}<span>대타</span></button>
+      <button class="act-btn {7}" onclick="onChangePitcher()">{8}<span>투수교체</span></button>
+      <button class="act-btn" onclick="openSkipSheet()">{9}<span>스킵</span></button>
+    </div>
+
+===== k360 (n=0) L1549 =====
+<div class="sub" style="margin-bottom:10px">하고 싶은 만큼 진행하고 멈출 수 있어요.</div>
+  <div class="sheet-grid">
+    <button class="ds-btn ds-btn-glass sheet-big" onclick="doSkip('pa')">타석 끝까지</button>
+    <button class="ds-btn ds-btn-glass sheet-big" onclick="doSkip('half')">이닝 진행</button>
+    <button class="ds-btn ds-btn-glass sheet-big" onclick="doSkip('all')">경기 끝까지</button>
+    <button class="ds-btn ds-btn-ghost sheet-big" onclick="closeModal()">닫기</button>
+  </div>
+
+===== k361 (n=3) L1558 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+    <div class="modal-title">스코어보드</div>
+    <div style="overflow-x:auto">{1}</div>
+    {2}
+    <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal()">닫기</button></div>
+
+===== k363 (n=1) L1561 =====
+<div class="line-actions"><select id="oppSel" aria-label="상대 구단 선택">{0}</select>
+      <button class="ds-btn ds-btn-glass ds-btn-md" onclick="changeOpp()">상대 바꿔 새 경기</button></div>
+
+===== k365 (n=6) L1566 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+    <div class="modal-title">경기 로그 · {1}회 {2} · {3}-{4}</div>
+    <div class="full-log">{5}</div>
+    <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal()">닫기</button></div>
+
+===== k370 (n=1) L1590 =====
+<table class="ds-table stats-table"><tr><th>선수</th><th>타율</th><th>안타</th><th>홈런</th><th>타점</th><th>도루</th><th>이닝</th><th>탈삼진</th><th>승</th><th>패</th><th>세이브</th></tr>
+  {0}</table>
+
+===== k371 (n=8) L1596 =====
+<div class="product-card {0}">
+      {1}
+      <div class="prod-ic ic-badge">{2}</div>
+      <div class="prod-name">{3}</div>
+      <div class="prod-effect">보석 {4}{5}</div>
+      <div class="prod-price">₩{6}</div>
+      <button class="ds-btn ds-btn-glass prod-buy soon" onclick="openShopNotice('{7}')">준비 중</button>
+    </div>
+
+===== k375 (n=11) L1604 =====
+<div class="view hub-view">
+    <div class="ds-panel hub-panel hub-season" {0}>
+      <div class="hub-tabs">
+        <button class="hub-tab {1}" onclick="hubSeasonTab='rank';render()">시즌 순위</button>
+        <button class="hub-tab {2}" onclick="hubSeasonTab='stats';render()">선수 스탯</button>
+      </div>
+      <div class="hub-cap">시즌 {3}경기째 · 내 경기 후 다른 구단 경기도 시뮬레이션돼요.</div>
+      <div class="hub-scroll">{4}</div>
+      {5}
+      <div class="hub-footer"><button class="ds-btn ds-btn-danger season-reset" onclick="askResetSeason()">시즌 초기화</button></div>
+    </div>
+    <div class="ds-panel hub-panel hub-shop" {6}>
+      <div class="panel-title">상점 <span class="soon-chip">출시 준비 중</span></div>
+      <div class="shop-grid">{7}</div>
+      <div class="shop-note">※ 정식 출시와 함께 열려요 · Google Play 인앱 결제 연동 준비 중<br>지금은 결제와 재화 지급이 진행되지 않습니다.</div>
+    </div>
+    <div class="ds-panel hub-panel hub-ad" {8}>
+      <div class="panel-title">광고 보상 <span class="soon-chip">출시 준비 중</span></div>
+      <div class="ad-body">
+        <div class="ad-tv ic-badge">{9}</div>
+        <div class="ad-headline">광고 보고 보석 30개 받기</div>
+        <div class="ad-sub">정식 출시 후 광고를 끝까지 보면 지급</div>
+        <div class="ad-limit">하루 최대 <b>{10}회</b> · 오픈 예정</div>
+        <button class="ds-btn ds-btn-gold ad-btn" onclick="openAdNotice()">오픈 준비 중</button>
+        <div class="ad-reset">광고 SDK 연동 후 정식 오픈됩니다</div>
+      </div>
+      <div class="ad-note">※ 광고 미연동 · 지금은 광고 재생과 보상 지급이 없어요</div>
+    </div>
+  </div>
+
+===== k377 (n=1) L1633 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+  <div class="modal-title center">온라인에서는 시즌 초기화를 할 수 없어요</div>
+  <div class="info-text" style="text-align:center">시즌 순위표와 누적 스탯은 서버가 관리해요.<br>온라인 계정의 기록 초기화가 필요하면 고객지원으로 요청해 주세요.</div>
+  <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal()">확인</button></div>
+
+===== k378 (n=1) L1637 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+  <div class="modal-title center">시즌을 초기화할까요?</div>
+  <div class="info-text" style="text-align:center">순위표와 시즌 전적, 누적 스탯이 초기화됩니다.<br><b>보유 카드·덱·코인·보석은 그대로 유지돼요.</b></div>
+  <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">취소</button><button class="ds-btn ds-btn-danger" onclick="doResetSeason()">초기화</button></div>
+
+===== k381 (n=2) L1647 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+    <div class="modal-title center">상점 오픈 준비 중</div>
+    {1}
+    <div class="info-text" style="text-align:center">상점은 정식 출시와 함께 열려요.<br>Google Play 인앱 결제(Billing) 연동 준비 중이라<br><b>지금은 결제와 재화 지급이 진행되지 않습니다.</b></div>
+    <div class="confirm-line"><span>보석 모으기</span><b>출석 · 미션 · 우편함 · PvP 티어 보상</b></div>
+    <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">닫기</button><button class="ds-btn ds-btn-gold" onclick="closeModal();openMissions('d')">미션 보기</button></div>
+
+===== k383 (n=2) L1656 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+    <div class="modal-title center">광고 보상 오픈 준비 중</div>
+    <div class="info-text" style="text-align:center">광고 보상은 광고 SDK 연동 후 정식 출시와 함께 열려요.<br><b>지금은 광고 재생과 보상 지급이 없습니다.</b></div>
+    <div class="confirm-line"><span>오픈 예정 보상</span><b>광고 1회 시청 · 보석 30개 (하루 최대 {1}회)</b></div>
+    <div class="confirm-line"><span>보석 모으기</span><b>출석 · 미션 · 우편함 · PvP 티어 보상</b></div>
+    <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">닫기</button><button class="ds-btn ds-btn-gold" onclick="closeModal();openMissions('d')">미션 보기</button></div>
+
+===== k388 (n=1) L1680 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+  <div class="modal-title center">온라인 계정은 여기서 초기화할 수 없어요</div>
+  <div class="info-text" style="text-align:center">온라인 세이브는 서버가 관리해요.<br>계정 삭제는 설정 &gt; 계정의 안내 또는 고객지원으로 요청해 주세요.</div>
+  <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal()">확인</button></div>
+
+===== k389 (n=1) L1684 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+  <div class="modal-title center">모든 데이터를 초기화할까요?</div>
+  <div class="info-text" style="text-align:center">보유 카드·덱·코인·보석·시즌 기록·PvP(RP·티어)·출석·미션·우편함이 모두 사라지고<br><b>처음 시작 상태</b>로 돌아갑니다. 되돌릴 수 없어요.</div>
+  <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">취소</button><button class="ds-btn ds-btn-danger" onclick="doResetAll()">초기화</button></div>
+
+===== k391 (n=17) L1701 =====
+<div class="set-section">
+      <div class="set-sec-title">사운드</div>
+      <div class="set-row"><div><div class="set-label">{0} BGM</div><div class="set-sub">{1}</div></div><button class="ds-switch{2}" role="switch" aria-checked="{3}" aria-label="BGM" onclick="toggleBgm()"></button></div>
+      <div class="set-row"><div><div class="set-label">{4} 효과음</div><div class="set-sub">{5}</div></div><button class="ds-switch{6}" id="sfxSwitch" role="switch" aria-checked="{7}" aria-label="효과음" onclick="toggleSfx()"></button></div>
+    </div>
+    <div class="set-section">
+      <div class="set-sec-title">게임</div>
+      <div class="set-row"><div><div class="set-label">{8} 게임 속도</div><div class="set-sub">{9}</div></div><button class="ds-btn ds-btn-glass set-btn" id="speedBtn" onclick="toggleSpeed()">{10}</button></div>
+      <div class="set-row"><div><div class="set-label">{11} 데이터 초기화</div><div class="set-sub">카드·덱·재화·시즌·PvP·출석·미션·우편함 모두 초기화</div></div><button class="ds-btn ds-btn-danger set-btn" onclick="askResetAll()">초기화</button></div>
+    </div>
+    <div class="set-section">
+      <div class="set-sec-title">계정</div>
+      <div class="set-row"><div><div class="set-label">{12} {13}</div><div class="set-sub">{14}</div></div><button class="ds-btn ds-btn-ghost set-btn" id="acctBtn" onclick="settingsView='account';renderSettings()">계정 연동</button></div>
+    </div>
+    <div class="set-section">
+      <div class="set-row"><button class="ds-btn ds-btn-ghost set-btn" style="flex:1" onclick="settingsView='support';renderSettings()">{15} 고객지원</button><button class="ds-btn ds-btn-ghost set-btn" style="flex:1" onclick="settingsView='terms';renderSettings()">{16} 약관·개인정보</button></div>
+    </div>
+    <div class="ver-line">스타디움 나이트 카드 베이스볼 v1.3.0</div>
+
+===== k406 (n=5) L1721 =====
+<button class="link-btn" style="margin-bottom:8px" onclick="settingsView='main';renderSettings()">{0} 설정으로</button>
+      <div class="acct-logged"><div><div class="acct-name">{1}</div>
+        <div class="sub">{2}</div></div>
+        {3}</div>
+      {4}
+
+===== k414 (n=0) L1725 =====
+<div class="acct-note" style="margin-bottom:8px"><b>계정 연동</b> · 게스트로 시작한 진행(카드·덱·재화·시즌)을 그대로 이어받아요. 이미 다른 계정에 연동된 이메일/Google로 연결하면 <b>기존 계정의 서버 세이브를 먼저</b> 불러와요(게스트 취향 설정만 반영).</div>
+      <div class="acct-form">
+        <div class="set-sec-title">이메일 OTP</div>
+        <div class="acct-inputs"><input class="ds-input" id="otpEmail" type="email" inputmode="email" autocomplete="email" placeholder="이메일 주소" aria-label="이메일 주소"></div>
+        <div class="acct-btns"><button class="ds-btn ds-btn-gold" id="otpSendBtn" onclick="sendEmailOtp()">인증번호 받기</button></div>
+        <div class="acct-inputs" style="margin-top:8px"><input class="ds-input" id="otpCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6자리 인증번호" aria-label="인증번호 6자리"></div>
+        <div class="acct-btns"><button class="ds-btn ds-btn-gold" id="otpVerifyBtn" onclick="verifyEmailOtp()">확인 · 연동</button></div>
+        <div class="acct-note" id="otpHint" style="margin-top:6px"></div>
+      </div>
+      <div class="set-sec-title" style="margin-top:10px">Google</div>
+      <div class="acct-btns"><button class="ds-btn ds-btn-glass" id="googleLinkBtn" onclick="googleAccountLink()">Google로 계속하기</button></div>
+      <div class="acct-note" style="margin-top:6px">Google 로그인은 앱의 Google 로그인 SDK(네이티브 브리지)가 연결되면 정식으로 열려요. 지금은 Mock 테스트 토큰으로 연동 흐름을 확인할 수 있어요.</div>
+
+===== k415 (n=0) L1736 =====
+<div class="acct-note">오프라인 연습 중이에요. 온라인으로 연결하면 게스트 계정이 만들어지고, 이 기기의 진행이 서버로 이어져요.</div>
+      <div class="acct-btns" style="margin-top:8px"><button class="ds-btn ds-btn-gold" id="acctConnectBtn" onclick="reconnectOnline()">온라인 연결</button></div>
+
+===== k416 (n=1) L1739 =====
+<button class="link-btn" style="margin-bottom:8px" onclick="settingsView='main';renderSettings()">{0} 설정으로</button>
+      <div class="info-text"><b>고객지원</b>
+게임을 이용하다 불편한 점이나 버그가 있으면 앱 스토어 등록 정보의 지원 연락처로 알려주세요.
+될 수 있으면 <b>기기 종류, 화면 크기, 어떤 상황에서 문제가 생겼는지</b>를 함께 적어 주시면 빠르게 확인할 수 있어요.
+
+<b>상점·광고 보상</b>은 정식 출시와 함께 열립니다. 이 버전에서는 결제와 광고가 진행되지 않으며, 어떤 요금도 청구되지 않습니다.
+
+<b>계정 이전 안내</b> — 구버전(v1.2.1 이하) 서버 아이디를 쓰셨다면 v1.3.0에서 <b>유예 90일(2027-03-30까지)</b> 동안 한 번만 계정을 이전할 수 있어요.</div>
+
+===== k417 (n=1) L1748 =====
+<button class="link-btn" style="margin-bottom:8px" onclick="settingsView='main';renderSettings()">{0} 설정으로</button>
+      <div class="info-text"><b>약관 · 개인정보 요약</b>
+· 수집 항목: 게스트 익명 계정 ID(설치별 무작위 UUID). 계정 연동을 선택한 경우에만 이메일 주소(마스킹 저장) 또는 Google 계정 식별자(해시).
+· 이용 목적: 카드·덱·재화·시즌 기록의 서버 저장, 기기 변경 시 이어하기, 부정 이용 방지.
+· 보관: 계정 데이터는 계정 삭제 요청 전까지 보관하며, 원장·영수증 기록은 개인식별 정보를 제거한 뒤 보관합니다. 게스트 데이터는 기기 저장소를 지우면 삭제됩니다.
+· 제3자 제공: 없음. 현재 버전에는 인앱 결제와 광고가 연동되어 있지 않아 결제 정보나 광고 식별자를 수집하지 않습니다.
+
+정식 출시 전 최종 이용약관과 개인정보 처리방침 링크가 연결됩니다.</div>
+
+===== k426 (n=1) L1776 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+    <div class="modal-title center">Google 로그인</div>
+    <div class="info-text" style="text-align:center">정식 Google 로그인은 앱에 Google 로그인 SDK(네이티브 브리지)가 연결되면 열려요.<br>로컬 Mock 서버에서는 테스트 토큰으로 <b>게스트 → Google 계정 연동 흐름</b>을 확인할 수 있어요.</div>
+    <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">닫기</button><button class="ds-btn ds-btn-gold" id="googleMockBtn" onclick="mockGoogleLink()">테스트 토큰으로 연동 (개발용)</button></div>
+
+===== k428 (n=2) L1785 =====
+<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>
+      <div class="modal-title center">기존 계정으로 전환됐어요</div>
+      <div class="online-banner"><span class="net-dot"></span>{1} 계정에 이미 연동되어 있던 계정이에요</div>
+      <div class="info-text" style="text-align:left">기존 계정의 <b>서버 세이브를 먼저</b> 불러왔어요. 게스트로 플레이하던 취향 설정만 반영되고, 게스트 진행분은 서버에 합쳐지지 않아요.</div>
+      <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal();go('home')">확인</button></div>

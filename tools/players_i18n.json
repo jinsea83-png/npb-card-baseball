@@ -1,0 +1,1298 @@
+{
+ "G-0": {
+  "ko": "사토 렌",
+  "en": "Ren Sato",
+  "en_short": "R. Sato",
+  "ja": "佐藤 蓮",
+  "ja_short": "佐藤",
+  "zh-TW": "佐藤 蓮",
+  "zh-TW_short": "佐藤"
+ },
+ "G-1": {
+  "ko": "다카하시 하루토",
+  "en": "Haruto Takahashi",
+  "en_short": "H. Takahashi",
+  "ja": "高橋 陽翔",
+  "ja_short": "高橋",
+  "zh-TW": "高橋 陽翔",
+  "zh-TW_short": "高橋"
+ },
+ "G-2": {
+  "ko": "와타나베 소타",
+  "en": "Sota Watanabe",
+  "en_short": "S. Watanabe",
+  "ja": "渡辺 颯太",
+  "ja_short": "渡辺",
+  "zh-TW": "渡邊 颯太",
+  "zh-TW_short": "渡邊"
+ },
+ "G-3": {
+  "ko": "이토 유토",
+  "en": "Yuto Ito",
+  "en_short": "Y. Ito",
+  "ja": "伊藤 悠斗",
+  "ja_short": "伊藤",
+  "zh-TW": "伊藤 悠斗",
+  "zh-TW_short": "伊藤"
+ },
+ "G-4": {
+  "ko": "나카무라 리쿠",
+  "en": "Riku Nakamura",
+  "en_short": "R. Nakamura",
+  "ja": "中村 陸",
+  "ja_short": "中村",
+  "zh-TW": "中村 陸",
+  "zh-TW_short": "中村"
+ },
+ "G-5": {
+  "ko": "고바야시 카이토",
+  "en": "Kaito Kobayashi",
+  "en_short": "K. Kobayashi",
+  "ja": "小林 海斗",
+  "ja_short": "小林",
+  "zh-TW": "小林 海斗",
+  "zh-TW_short": "小林"
+ },
+ "G-6": {
+  "ko": "가토 잇세이",
+  "en": "Issei Kato",
+  "en_short": "I. Kato",
+  "ja": "加藤 一成",
+  "ja_short": "加藤",
+  "zh-TW": "加藤 一成",
+  "zh-TW_short": "加藤"
+ },
+ "G-7": {
+  "ko": "야마다 다이키",
+  "en": "Daiki Yamada",
+  "en_short": "D. Yamada",
+  "ja": "山田 大輝",
+  "ja_short": "山田",
+  "zh-TW": "山田 大輝",
+  "zh-TW_short": "山田"
+ },
+ "G-8": {
+  "ko": "야마구치 쇼타",
+  "en": "Shota Yamaguchi",
+  "en_short": "S. Yamaguchi",
+  "ja": "山口 翔太",
+  "ja_short": "山口",
+  "zh-TW": "山口 翔太",
+  "zh-TW_short": "山口"
+ },
+ "G-9": {
+  "ko": "마쓰모토 고타",
+  "en": "Kota Matsumoto",
+  "en_short": "K. Matsumoto",
+  "ja": "松本 康太",
+  "ja_short": "松本",
+  "zh-TW": "松本 康太",
+  "zh-TW_short": "松本"
+ },
+ "G-10": {
+  "ko": "이노우에 료타",
+  "en": "Ryota Inoue",
+  "en_short": "R. Inoue",
+  "ja": "井上 涼太",
+  "ja_short": "井上",
+  "zh-TW": "井上 涼太",
+  "zh-TW_short": "井上"
+ },
+ "G-11": {
+  "ko": "기무라 유마",
+  "en": "Yuma Kimura",
+  "en_short": "Y. Kimura",
+  "ja": "木村 悠真",
+  "ja_short": "木村",
+  "zh-TW": "木村 悠真",
+  "zh-TW_short": "木村"
+ },
+ "T-0": {
+  "ko": "하야시 하야토",
+  "en": "Hayato Hayashi",
+  "en_short": "H. Hayashi",
+  "ja": "林 隼人",
+  "ja_short": "林",
+  "zh-TW": "林 隼人",
+  "zh-TW_short": "林"
+ },
+ "T-1": {
+  "ko": "시미즈 겐토",
+  "en": "Kento Shimizu",
+  "en_short": "K. Shimizu",
+  "ja": "清水 健人",
+  "ja_short": "清水",
+  "zh-TW": "清水 健人",
+  "zh-TW_short": "清水"
+ },
+ "T-2": {
+  "ko": "야마자키 준페이",
+  "en": "Junpei Yamasaki",
+  "en_short": "J. Yamasaki",
+  "ja": "山崎 俊平",
+  "ja_short": "山崎",
+  "zh-TW": "山崎 俊平",
+  "zh-TW_short": "山崎"
+ },
+ "T-3": {
+  "ko": "모리 다이스케",
+  "en": "Daisuke Mori",
+  "en_short": "D. Mori",
+  "ja": "森 大輔",
+  "ja_short": "森",
+  "zh-TW": "森 大輔",
+  "zh-TW_short": "森"
+ },
+ "T-4": {
+  "ko": "이케다 게이타",
+  "en": "Keita Ikeda",
+  "en_short": "K. Ikeda",
+  "ja": "池田 啓太",
+  "ja_short": "池田",
+  "zh-TW": "池田 啟太",
+  "zh-TW_short": "池田"
+ },
+ "T-5": {
+  "ko": "하시모토 가즈키",
+  "en": "Kazuki Hashimoto",
+  "en_short": "K. Hashimoto",
+  "ja": "橋本 一輝",
+  "ja_short": "橋本",
+  "zh-TW": "橋本 一輝",
+  "zh-TW_short": "橋本"
+ },
+ "T-6": {
+  "ko": "야마시타 마사토",
+  "en": "Masato Yamashita",
+  "en_short": "M. Yamashita",
+  "ja": "山下 雅人",
+  "ja_short": "山下",
+  "zh-TW": "山下 雅人",
+  "zh-TW_short": "山下"
+ },
+ "T-7": {
+  "ko": "이시이 나오야",
+  "en": "Naoya Ishii",
+  "en_short": "N. Ishii",
+  "ja": "石井 直哉",
+  "ja_short": "石井",
+  "zh-TW": "石井 直哉",
+  "zh-TW_short": "石井"
+ },
+ "T-8": {
+  "ko": "나카지마 유스케",
+  "en": "Yusuke Nakajima",
+  "en_short": "Y. Nakajima",
+  "ja": "中島 祐介",
+  "ja_short": "中島",
+  "zh-TW": "中島 祐介",
+  "zh-TW_short": "中島"
+ },
+ "T-9": {
+  "ko": "후지타 고헤이",
+  "en": "Kohei Fujita",
+  "en_short": "K. Fujita",
+  "ja": "藤田 浩平",
+  "ja_short": "藤田",
+  "zh-TW": "藤田 浩平",
+  "zh-TW_short": "藤田"
+ },
+ "T-10": {
+  "ko": "사카이 다쿠마",
+  "en": "Takuma Sakai",
+  "en_short": "T. Sakai",
+  "ja": "酒井 拓真",
+  "ja_short": "酒井",
+  "zh-TW": "酒井 拓真",
+  "zh-TW_short": "酒井"
+ },
+ "T-11": {
+  "ko": "오카다 료스케",
+  "en": "Ryosuke Okada",
+  "en_short": "R. Okada",
+  "ja": "岡田 亮介",
+  "ja_short": "岡田",
+  "zh-TW": "岡田 亮介",
+  "zh-TW_short": "岡田"
+ },
+ "DB-0": {
+  "ko": "고토 신고",
+  "en": "Shingo Goto",
+  "en_short": "S. Goto",
+  "ja": "後藤 真吾",
+  "ja_short": "後藤",
+  "zh-TW": "後藤 真吾",
+  "zh-TW_short": "後藤"
+ },
+ "DB-1": {
+  "ko": "나가이 도모야",
+  "en": "Tomoya Nagai",
+  "en_short": "T. Nagai",
+  "ja": "永井 智也",
+  "ja_short": "永井",
+  "zh-TW": "永井 智也",
+  "zh-TW_short": "永井"
+ },
+ "DB-2": {
+  "ko": "하세가와 준야",
+  "en": "Junya Hasegawa",
+  "en_short": "J. Hasegawa",
+  "ja": "長谷川 純也",
+  "ja_short": "長谷川",
+  "zh-TW": "長谷川 純也",
+  "zh-TW_short": "長谷川"
+ },
+ "DB-3": {
+  "ko": "오노 세이야",
+  "en": "Seiya Ono",
+  "en_short": "S. Ono",
+  "ja": "小野 聖也",
+  "ja_short": "小野",
+  "zh-TW": "小野 聖也",
+  "zh-TW_short": "小野"
+ },
+ "DB-4": {
+  "ko": "마쓰다 히로토",
+  "en": "Hiroto Matsuda",
+  "en_short": "H. Matsuda",
+  "ja": "松田 大翔",
+  "ja_short": "松田",
+  "zh-TW": "松田 大翔",
+  "zh-TW_short": "松田"
+ },
+ "DB-5": {
+  "ko": "다케다 아키토",
+  "en": "Akito Takeda",
+  "en_short": "A. Takeda",
+  "ja": "武田 昭人",
+  "ja_short": "武田",
+  "zh-TW": "武田 昭人",
+  "zh-TW_short": "武田"
+ },
+ "DB-6": {
+  "ko": "우치다 켄타",
+  "en": "Kenta Uchida",
+  "en_short": "K. Uchida",
+  "ja": "内田 健太",
+  "ja_short": "内田",
+  "zh-TW": "內田 健太",
+  "zh-TW_short": "內田"
+ },
+ "DB-7": {
+  "ko": "기타무라 유타",
+  "en": "Yuta Kitamura",
+  "en_short": "Y. Kitamura",
+  "ja": "北村 優太",
+  "ja_short": "北村",
+  "zh-TW": "北村 優太",
+  "zh-TW_short": "北村"
+ },
+ "DB-8": {
+  "ko": "니시무라 히카루",
+  "en": "Hikaru Nishimura",
+  "en_short": "H. Nishimura",
+  "ja": "西村 光",
+  "ja_short": "西村",
+  "zh-TW": "西村 光",
+  "zh-TW_short": "西村"
+ },
+ "DB-9": {
+  "ko": "후쿠다 쓰바사",
+  "en": "Tsubasa Fukuda",
+  "en_short": "T. Fukuda",
+  "ja": "福田 翼",
+  "ja_short": "福田",
+  "zh-TW": "福田 翼",
+  "zh-TW_short": "福田"
+ },
+ "DB-10": {
+  "ko": "미즈노 가이토",
+  "en": "Gaito Mizuno",
+  "en_short": "G. Mizuno",
+  "ja": "水野 凱斗",
+  "ja_short": "水野",
+  "zh-TW": "水野 凱斗",
+  "zh-TW_short": "水野"
+ },
+ "DB-11": {
+  "ko": "히라노 유이토",
+  "en": "Yuito Hirano",
+  "en_short": "Y. Hirano",
+  "ja": "平野 結斗",
+  "ja_short": "平野",
+  "zh-TW": "平野 結斗",
+  "zh-TW_short": "平野"
+ },
+ "C-0": {
+  "ko": "다카다 마사야",
+  "en": "Masaya Takada",
+  "en_short": "M. Takada",
+  "ja": "高田 雅哉",
+  "ja_short": "高田",
+  "zh-TW": "高田 雅哉",
+  "zh-TW_short": "高田"
+ },
+ "C-1": {
+  "ko": "이시카와 다쓰야",
+  "en": "Tatsuya Ishikawa",
+  "en_short": "T. Ishikawa",
+  "ja": "石川 達也",
+  "ja_short": "石川",
+  "zh-TW": "石川 達也",
+  "zh-TW_short": "石川"
+ },
+ "C-2": {
+  "ko": "오카자키 게이스케",
+  "en": "Keisuke Okazaki",
+  "en_short": "K. Okazaki",
+  "ja": "岡崎 啓介",
+  "ja_short": "岡崎",
+  "zh-TW": "岡崎 啟介",
+  "zh-TW_short": "岡崎"
+ },
+ "C-3": {
+  "ko": "세키 아쓰시",
+  "en": "Atsushi Seki",
+  "en_short": "A. Seki",
+  "ja": "関 敦史",
+  "ja_short": "関",
+  "zh-TW": "關 敦史",
+  "zh-TW_short": "關"
+ },
+ "C-4": {
+  "ko": "구리하라 신페이",
+  "en": "Shinpei Kurihara",
+  "en_short": "S. Kurihara",
+  "ja": "栗原 真平",
+  "ja_short": "栗原",
+  "zh-TW": "栗原 真平",
+  "zh-TW_short": "栗原"
+ },
+ "C-5": {
+  "ko": "구보타 유헤이",
+  "en": "Yuhei Kubota",
+  "en_short": "Y. Kubota",
+  "ja": "久保田 雄平",
+  "ja_short": "久保田",
+  "zh-TW": "久保田 雄平",
+  "zh-TW_short": "久保田"
+ },
+ "C-6": {
+  "ko": "사쿠라이 다이치",
+  "en": "Daichi Sakurai",
+  "en_short": "D. Sakurai",
+  "ja": "桜井 大地",
+  "ja_short": "桜井",
+  "zh-TW": "櫻井 大地",
+  "zh-TW_short": "櫻井"
+ },
+ "C-7": {
+  "ko": "후지모토 고키",
+  "en": "Goki Fujimoto",
+  "en_short": "G. Fujimoto",
+  "ja": "藤本 剛毅",
+  "ja_short": "藤本",
+  "zh-TW": "藤本 剛毅",
+  "zh-TW_short": "藤本"
+ },
+ "C-8": {
+  "ko": "오구라 미나토",
+  "en": "Minato Ogura",
+  "en_short": "M. Ogura",
+  "ja": "小倉 湊",
+  "ja_short": "小倉",
+  "zh-TW": "小倉 湊",
+  "zh-TW_short": "小倉"
+ },
+ "C-9": {
+  "ko": "다카노 하루키",
+  "en": "Haruki Takano",
+  "en_short": "H. Takano",
+  "ja": "高野 春樹",
+  "ja_short": "高野",
+  "zh-TW": "高野 春樹",
+  "zh-TW_short": "高野"
+ },
+ "C-10": {
+  "ko": "모리타 료헤이",
+  "en": "Ryohei Morita",
+  "en_short": "R. Morita",
+  "ja": "森田 凌平",
+  "ja_short": "森田",
+  "zh-TW": "森田 凌平",
+  "zh-TW_short": "森田"
+ },
+ "C-11": {
+  "ko": "시마다 쇼마",
+  "en": "Shoma Shimada",
+  "en_short": "S. Shimada",
+  "ja": "島田 翔真",
+  "ja_short": "島田",
+  "zh-TW": "島田 翔真",
+  "zh-TW_short": "島田"
+ },
+ "D-0": {
+  "ko": "사토 게이타",
+  "en": "Keita Sato",
+  "en_short": "K. Sato",
+  "ja": "佐藤 啓太",
+  "ja_short": "佐藤",
+  "zh-TW": "佐藤 啟太",
+  "zh-TW_short": "佐藤"
+ },
+ "D-1": {
+  "ko": "다카하시 가즈키",
+  "en": "Kazuki Takahashi",
+  "en_short": "K. Takahashi",
+  "ja": "高橋 一輝",
+  "ja_short": "高橋",
+  "zh-TW": "高橋 一輝",
+  "zh-TW_short": "高橋"
+ },
+ "D-2": {
+  "ko": "와타나베 마사토",
+  "en": "Masato Watanabe",
+  "en_short": "M. Watanabe",
+  "ja": "渡辺 雅人",
+  "ja_short": "渡辺",
+  "zh-TW": "渡邊 雅人",
+  "zh-TW_short": "渡邊"
+ },
+ "D-3": {
+  "ko": "이토 나오야",
+  "en": "Naoya Ito",
+  "en_short": "N. Ito",
+  "ja": "伊藤 直哉",
+  "ja_short": "伊藤",
+  "zh-TW": "伊藤 直哉",
+  "zh-TW_short": "伊藤"
+ },
+ "D-4": {
+  "ko": "나카무라 유스케",
+  "en": "Yusuke Nakamura",
+  "en_short": "Y. Nakamura",
+  "ja": "中村 祐介",
+  "ja_short": "中村",
+  "zh-TW": "中村 祐介",
+  "zh-TW_short": "中村"
+ },
+ "D-5": {
+  "ko": "고바야시 고헤이",
+  "en": "Kohei Kobayashi",
+  "en_short": "K. Kobayashi",
+  "ja": "小林 浩平",
+  "ja_short": "小林",
+  "zh-TW": "小林 浩平",
+  "zh-TW_short": "小林"
+ },
+ "D-6": {
+  "ko": "가토 다쿠마",
+  "en": "Takuma Kato",
+  "en_short": "T. Kato",
+  "ja": "加藤 拓真",
+  "ja_short": "加藤",
+  "zh-TW": "加藤 拓真",
+  "zh-TW_short": "加藤"
+ },
+ "D-7": {
+  "ko": "야마다 료스케",
+  "en": "Ryosuke Yamada",
+  "en_short": "R. Yamada",
+  "ja": "山田 亮介",
+  "ja_short": "山田",
+  "zh-TW": "山田 亮介",
+  "zh-TW_short": "山田"
+ },
+ "D-8": {
+  "ko": "야마구치 신고",
+  "en": "Shingo Yamaguchi",
+  "en_short": "S. Yamaguchi",
+  "ja": "山口 真吾",
+  "ja_short": "山口",
+  "zh-TW": "山口 真吾",
+  "zh-TW_short": "山口"
+ },
+ "D-9": {
+  "ko": "마쓰모토 도모야",
+  "en": "Tomoya Matsumoto",
+  "en_short": "T. Matsumoto",
+  "ja": "松本 智也",
+  "ja_short": "松本",
+  "zh-TW": "松本 智也",
+  "zh-TW_short": "松本"
+ },
+ "D-10": {
+  "ko": "이노우에 준야",
+  "en": "Junya Inoue",
+  "en_short": "J. Inoue",
+  "ja": "井上 純也",
+  "ja_short": "井上",
+  "zh-TW": "井上 純也",
+  "zh-TW_short": "井上"
+ },
+ "D-11": {
+  "ko": "기무라 세이야",
+  "en": "Seiya Kimura",
+  "en_short": "S. Kimura",
+  "ja": "木村 聖也",
+  "ja_short": "木村",
+  "zh-TW": "木村 聖也",
+  "zh-TW_short": "木村"
+ },
+ "S-0": {
+  "ko": "하야시 히로토",
+  "en": "Hiroto Hayashi",
+  "en_short": "H. Hayashi",
+  "ja": "林 大翔",
+  "ja_short": "林",
+  "zh-TW": "林 大翔",
+  "zh-TW_short": "林"
+ },
+ "S-1": {
+  "ko": "시미즈 아키토",
+  "en": "Akito Shimizu",
+  "en_short": "A. Shimizu",
+  "ja": "清水 昭人",
+  "ja_short": "清水",
+  "zh-TW": "清水 昭人",
+  "zh-TW_short": "清水"
+ },
+ "S-2": {
+  "ko": "야마자키 켄타",
+  "en": "Kenta Yamasaki",
+  "en_short": "K. Yamasaki",
+  "ja": "山崎 健太",
+  "ja_short": "山崎",
+  "zh-TW": "山崎 健太",
+  "zh-TW_short": "山崎"
+ },
+ "S-3": {
+  "ko": "모리 유타",
+  "en": "Yuta Mori",
+  "en_short": "Y. Mori",
+  "ja": "森 優太",
+  "ja_short": "森",
+  "zh-TW": "森 優太",
+  "zh-TW_short": "森"
+ },
+ "S-4": {
+  "ko": "이케다 히카루",
+  "en": "Hikaru Ikeda",
+  "en_short": "H. Ikeda",
+  "ja": "池田 光",
+  "ja_short": "池田",
+  "zh-TW": "池田 光",
+  "zh-TW_short": "池田"
+ },
+ "S-5": {
+  "ko": "하시모토 쓰바사",
+  "en": "Tsubasa Hashimoto",
+  "en_short": "T. Hashimoto",
+  "ja": "橋本 翼",
+  "ja_short": "橋本",
+  "zh-TW": "橋本 翼",
+  "zh-TW_short": "橋本"
+ },
+ "S-6": {
+  "ko": "야마시타 가이토",
+  "en": "Gaito Yamashita",
+  "en_short": "G. Yamashita",
+  "ja": "山下 凱斗",
+  "ja_short": "山下",
+  "zh-TW": "山下 凱斗",
+  "zh-TW_short": "山下"
+ },
+ "S-7": {
+  "ko": "이시이 유이토",
+  "en": "Yuito Ishii",
+  "en_short": "Y. Ishii",
+  "ja": "石井 結斗",
+  "ja_short": "石井",
+  "zh-TW": "石井 結斗",
+  "zh-TW_short": "石井"
+ },
+ "S-8": {
+  "ko": "나카지마 마사야",
+  "en": "Masaya Nakajima",
+  "en_short": "M. Nakajima",
+  "ja": "中島 雅哉",
+  "ja_short": "中島",
+  "zh-TW": "中島 雅哉",
+  "zh-TW_short": "中島"
+ },
+ "S-9": {
+  "ko": "후지타 다쓰야",
+  "en": "Tatsuya Fujita",
+  "en_short": "T. Fujita",
+  "ja": "藤田 達也",
+  "ja_short": "藤田",
+  "zh-TW": "藤田 達也",
+  "zh-TW_short": "藤田"
+ },
+ "S-10": {
+  "ko": "사카이 게이스케",
+  "en": "Keisuke Sakai",
+  "en_short": "K. Sakai",
+  "ja": "酒井 啓介",
+  "ja_short": "酒井",
+  "zh-TW": "酒井 啟介",
+  "zh-TW_short": "酒井"
+ },
+ "S-11": {
+  "ko": "오카다 아쓰시",
+  "en": "Atsushi Okada",
+  "en_short": "A. Okada",
+  "ja": "岡田 敦史",
+  "ja_short": "岡田",
+  "zh-TW": "岡田 敦史",
+  "zh-TW_short": "岡田"
+ },
+ "H-0": {
+  "ko": "고토 신페이",
+  "en": "Shinpei Goto",
+  "en_short": "S. Goto",
+  "ja": "後藤 真平",
+  "ja_short": "後藤",
+  "zh-TW": "後藤 真平",
+  "zh-TW_short": "後藤"
+ },
+ "H-1": {
+  "ko": "나가이 유헤이",
+  "en": "Yuhei Nagai",
+  "en_short": "Y. Nagai",
+  "ja": "永井 雄平",
+  "ja_short": "永井",
+  "zh-TW": "永井 雄平",
+  "zh-TW_short": "永井"
+ },
+ "H-2": {
+  "ko": "하세가와 다이치",
+  "en": "Daichi Hasegawa",
+  "en_short": "D. Hasegawa",
+  "ja": "長谷川 大地",
+  "ja_short": "長谷川",
+  "zh-TW": "長谷川 大地",
+  "zh-TW_short": "長谷川"
+ },
+ "H-3": {
+  "ko": "오노 고키",
+  "en": "Goki Ono",
+  "en_short": "G. Ono",
+  "ja": "小野 剛毅",
+  "ja_short": "小野",
+  "zh-TW": "小野 剛毅",
+  "zh-TW_short": "小野"
+ },
+ "H-4": {
+  "ko": "마쓰다 미나토",
+  "en": "Minato Matsuda",
+  "en_short": "M. Matsuda",
+  "ja": "松田 湊",
+  "ja_short": "松田",
+  "zh-TW": "松田 湊",
+  "zh-TW_short": "松田"
+ },
+ "H-5": {
+  "ko": "다케다 하루키",
+  "en": "Haruki Takeda",
+  "en_short": "H. Takeda",
+  "ja": "武田 春樹",
+  "ja_short": "武田",
+  "zh-TW": "武田 春樹",
+  "zh-TW_short": "武田"
+ },
+ "H-6": {
+  "ko": "우치다 료헤이",
+  "en": "Ryohei Uchida",
+  "en_short": "R. Uchida",
+  "ja": "内田 凌平",
+  "ja_short": "内田",
+  "zh-TW": "內田 凌平",
+  "zh-TW_short": "內田"
+ },
+ "H-7": {
+  "ko": "기타무라 쇼마",
+  "en": "Shoma Kitamura",
+  "en_short": "S. Kitamura",
+  "ja": "北村 翔真",
+  "ja_short": "北村",
+  "zh-TW": "北村 翔真",
+  "zh-TW_short": "北村"
+ },
+ "H-8": {
+  "ko": "니시무라 렌",
+  "en": "Ren Nishimura",
+  "en_short": "R. Nishimura",
+  "ja": "西村 蓮",
+  "ja_short": "西村",
+  "zh-TW": "西村 蓮",
+  "zh-TW_short": "西村"
+ },
+ "H-9": {
+  "ko": "후쿠다 하루토",
+  "en": "Haruto Fukuda",
+  "en_short": "H. Fukuda",
+  "ja": "福田 陽翔",
+  "ja_short": "福田",
+  "zh-TW": "福田 陽翔",
+  "zh-TW_short": "福田"
+ },
+ "H-10": {
+  "ko": "미즈노 소타",
+  "en": "Sota Mizuno",
+  "en_short": "S. Mizuno",
+  "ja": "水野 颯太",
+  "ja_short": "水野",
+  "zh-TW": "水野 颯太",
+  "zh-TW_short": "水野"
+ },
+ "H-11": {
+  "ko": "히라노 유토",
+  "en": "Yuto Hirano",
+  "en_short": "Y. Hirano",
+  "ja": "平野 悠斗",
+  "ja_short": "平野",
+  "zh-TW": "平野 悠斗",
+  "zh-TW_short": "平野"
+ },
+ "F-0": {
+  "ko": "다카다 리쿠",
+  "en": "Riku Takada",
+  "en_short": "R. Takada",
+  "ja": "高田 陸",
+  "ja_short": "高田",
+  "zh-TW": "高田 陸",
+  "zh-TW_short": "高田"
+ },
+ "F-1": {
+  "ko": "이시카와 카이토",
+  "en": "Kaito Ishikawa",
+  "en_short": "K. Ishikawa",
+  "ja": "石川 海斗",
+  "ja_short": "石川",
+  "zh-TW": "石川 海斗",
+  "zh-TW_short": "石川"
+ },
+ "F-2": {
+  "ko": "오카자키 잇세이",
+  "en": "Issei Okazaki",
+  "en_short": "I. Okazaki",
+  "ja": "岡崎 一成",
+  "ja_short": "岡崎",
+  "zh-TW": "岡崎 一成",
+  "zh-TW_short": "岡崎"
+ },
+ "F-3": {
+  "ko": "세키 다이키",
+  "en": "Daiki Seki",
+  "en_short": "D. Seki",
+  "ja": "関 大輝",
+  "ja_short": "関",
+  "zh-TW": "關 大輝",
+  "zh-TW_short": "關"
+ },
+ "F-4": {
+  "ko": "구리하라 쇼타",
+  "en": "Shota Kurihara",
+  "en_short": "S. Kurihara",
+  "ja": "栗原 翔太",
+  "ja_short": "栗原",
+  "zh-TW": "栗原 翔太",
+  "zh-TW_short": "栗原"
+ },
+ "F-5": {
+  "ko": "구보타 고타",
+  "en": "Kota Kubota",
+  "en_short": "K. Kubota",
+  "ja": "久保田 康太",
+  "ja_short": "久保田",
+  "zh-TW": "久保田 康太",
+  "zh-TW_short": "久保田"
+ },
+ "F-6": {
+  "ko": "사쿠라이 료타",
+  "en": "Ryota Sakurai",
+  "en_short": "R. Sakurai",
+  "ja": "桜井 涼太",
+  "ja_short": "桜井",
+  "zh-TW": "櫻井 涼太",
+  "zh-TW_short": "櫻井"
+ },
+ "F-7": {
+  "ko": "후지모토 유마",
+  "en": "Yuma Fujimoto",
+  "en_short": "Y. Fujimoto",
+  "ja": "藤本 悠真",
+  "ja_short": "藤本",
+  "zh-TW": "藤本 悠真",
+  "zh-TW_short": "藤本"
+ },
+ "F-8": {
+  "ko": "오구라 하야토",
+  "en": "Hayato Ogura",
+  "en_short": "H. Ogura",
+  "ja": "小倉 隼人",
+  "ja_short": "小倉",
+  "zh-TW": "小倉 隼人",
+  "zh-TW_short": "小倉"
+ },
+ "F-9": {
+  "ko": "다카노 겐토",
+  "en": "Kento Takano",
+  "en_short": "K. Takano",
+  "ja": "高野 健人",
+  "ja_short": "高野",
+  "zh-TW": "高野 健人",
+  "zh-TW_short": "高野"
+ },
+ "F-10": {
+  "ko": "모리타 준페이",
+  "en": "Junpei Morita",
+  "en_short": "J. Morita",
+  "ja": "森田 俊平",
+  "ja_short": "森田",
+  "zh-TW": "森田 俊平",
+  "zh-TW_short": "森田"
+ },
+ "F-11": {
+  "ko": "시마다 다이스케",
+  "en": "Daisuke Shimada",
+  "en_short": "D. Shimada",
+  "ja": "島田 大輔",
+  "ja_short": "島田",
+  "zh-TW": "島田 大輔",
+  "zh-TW_short": "島田"
+ },
+ "M-0": {
+  "ko": "사토 히카루",
+  "en": "Hikaru Sato",
+  "en_short": "H. Sato",
+  "ja": "佐藤 光",
+  "ja_short": "佐藤",
+  "zh-TW": "佐藤 光",
+  "zh-TW_short": "佐藤"
+ },
+ "M-1": {
+  "ko": "다카하시 쓰바사",
+  "en": "Tsubasa Takahashi",
+  "en_short": "T. Takahashi",
+  "ja": "高橋 翼",
+  "ja_short": "高橋",
+  "zh-TW": "高橋 翼",
+  "zh-TW_short": "高橋"
+ },
+ "M-2": {
+  "ko": "와타나베 가이토",
+  "en": "Gaito Watanabe",
+  "en_short": "G. Watanabe",
+  "ja": "渡辺 凱斗",
+  "ja_short": "渡辺",
+  "zh-TW": "渡邊 凱斗",
+  "zh-TW_short": "渡邊"
+ },
+ "M-3": {
+  "ko": "이토 유이토",
+  "en": "Yuito Ito",
+  "en_short": "Y. Ito",
+  "ja": "伊藤 結斗",
+  "ja_short": "伊藤",
+  "zh-TW": "伊藤 結斗",
+  "zh-TW_short": "伊藤"
+ },
+ "M-4": {
+  "ko": "나카무라 마사야",
+  "en": "Masaya Nakamura",
+  "en_short": "M. Nakamura",
+  "ja": "中村 雅哉",
+  "ja_short": "中村",
+  "zh-TW": "中村 雅哉",
+  "zh-TW_short": "中村"
+ },
+ "M-5": {
+  "ko": "고바야시 다쓰야",
+  "en": "Tatsuya Kobayashi",
+  "en_short": "T. Kobayashi",
+  "ja": "小林 達也",
+  "ja_short": "小林",
+  "zh-TW": "小林 達也",
+  "zh-TW_short": "小林"
+ },
+ "M-6": {
+  "ko": "가토 게이스케",
+  "en": "Keisuke Kato",
+  "en_short": "K. Kato",
+  "ja": "加藤 啓介",
+  "ja_short": "加藤",
+  "zh-TW": "加藤 啟介",
+  "zh-TW_short": "加藤"
+ },
+ "M-7": {
+  "ko": "야마다 아쓰시",
+  "en": "Atsushi Yamada",
+  "en_short": "A. Yamada",
+  "ja": "山田 敦史",
+  "ja_short": "山田",
+  "zh-TW": "山田 敦史",
+  "zh-TW_short": "山田"
+ },
+ "M-8": {
+  "ko": "야마구치 신페이",
+  "en": "Shinpei Yamaguchi",
+  "en_short": "S. Yamaguchi",
+  "ja": "山口 真平",
+  "ja_short": "山口",
+  "zh-TW": "山口 真平",
+  "zh-TW_short": "山口"
+ },
+ "M-9": {
+  "ko": "마쓰모토 유헤이",
+  "en": "Yuhei Matsumoto",
+  "en_short": "Y. Matsumoto",
+  "ja": "松本 雄平",
+  "ja_short": "松本",
+  "zh-TW": "松本 雄平",
+  "zh-TW_short": "松本"
+ },
+ "M-10": {
+  "ko": "이노우에 다이치",
+  "en": "Daichi Inoue",
+  "en_short": "D. Inoue",
+  "ja": "井上 大地",
+  "ja_short": "井上",
+  "zh-TW": "井上 大地",
+  "zh-TW_short": "井上"
+ },
+ "M-11": {
+  "ko": "기무라 고키",
+  "en": "Goki Kimura",
+  "en_short": "G. Kimura",
+  "ja": "木村 剛毅",
+  "ja_short": "木村",
+  "zh-TW": "木村 剛毅",
+  "zh-TW_short": "木村"
+ },
+ "E-0": {
+  "ko": "하야시 미나토",
+  "en": "Minato Hayashi",
+  "en_short": "M. Hayashi",
+  "ja": "林 湊",
+  "ja_short": "林",
+  "zh-TW": "林 湊",
+  "zh-TW_short": "林"
+ },
+ "E-1": {
+  "ko": "시미즈 하루키",
+  "en": "Haruki Shimizu",
+  "en_short": "H. Shimizu",
+  "ja": "清水 春樹",
+  "ja_short": "清水",
+  "zh-TW": "清水 春樹",
+  "zh-TW_short": "清水"
+ },
+ "E-2": {
+  "ko": "야마자키 료헤이",
+  "en": "Ryohei Yamasaki",
+  "en_short": "R. Yamasaki",
+  "ja": "山崎 凌平",
+  "ja_short": "山崎",
+  "zh-TW": "山崎 凌平",
+  "zh-TW_short": "山崎"
+ },
+ "E-3": {
+  "ko": "모리 쇼마",
+  "en": "Shoma Mori",
+  "en_short": "S. Mori",
+  "ja": "森 翔真",
+  "ja_short": "森",
+  "zh-TW": "森 翔真",
+  "zh-TW_short": "森"
+ },
+ "E-4": {
+  "ko": "이케다 렌",
+  "en": "Ren Ikeda",
+  "en_short": "R. Ikeda",
+  "ja": "池田 蓮",
+  "ja_short": "池田",
+  "zh-TW": "池田 蓮",
+  "zh-TW_short": "池田"
+ },
+ "E-5": {
+  "ko": "하시모토 하루토",
+  "en": "Haruto Hashimoto",
+  "en_short": "H. Hashimoto",
+  "ja": "橋本 陽翔",
+  "ja_short": "橋本",
+  "zh-TW": "橋本 陽翔",
+  "zh-TW_short": "橋本"
+ },
+ "E-6": {
+  "ko": "야마시타 소타",
+  "en": "Sota Yamashita",
+  "en_short": "S. Yamashita",
+  "ja": "山下 颯太",
+  "ja_short": "山下",
+  "zh-TW": "山下 颯太",
+  "zh-TW_short": "山下"
+ },
+ "E-7": {
+  "ko": "이시이 유토",
+  "en": "Yuto Ishii",
+  "en_short": "Y. Ishii",
+  "ja": "石井 悠斗",
+  "ja_short": "石井",
+  "zh-TW": "石井 悠斗",
+  "zh-TW_short": "石井"
+ },
+ "E-8": {
+  "ko": "나카지마 리쿠",
+  "en": "Riku Nakajima",
+  "en_short": "R. Nakajima",
+  "ja": "中島 陸",
+  "ja_short": "中島",
+  "zh-TW": "中島 陸",
+  "zh-TW_short": "中島"
+ },
+ "E-9": {
+  "ko": "후지타 카이토",
+  "en": "Kaito Fujita",
+  "en_short": "K. Fujita",
+  "ja": "藤田 海斗",
+  "ja_short": "藤田",
+  "zh-TW": "藤田 海斗",
+  "zh-TW_short": "藤田"
+ },
+ "E-10": {
+  "ko": "사카이 잇세이",
+  "en": "Issei Sakai",
+  "en_short": "I. Sakai",
+  "ja": "酒井 一成",
+  "ja_short": "酒井",
+  "zh-TW": "酒井 一成",
+  "zh-TW_short": "酒井"
+ },
+ "E-11": {
+  "ko": "오카다 다이키",
+  "en": "Daiki Okada",
+  "en_short": "D. Okada",
+  "ja": "岡田 大輝",
+  "ja_short": "岡田",
+  "zh-TW": "岡田 大輝",
+  "zh-TW_short": "岡田"
+ },
+ "B-0": {
+  "ko": "고토 쇼타",
+  "en": "Shota Goto",
+  "en_short": "S. Goto",
+  "ja": "後藤 翔太",
+  "ja_short": "後藤",
+  "zh-TW": "後藤 翔太",
+  "zh-TW_short": "後藤"
+ },
+ "B-1": {
+  "ko": "나가이 고타",
+  "en": "Kota Nagai",
+  "en_short": "K. Nagai",
+  "ja": "永井 康太",
+  "ja_short": "永井",
+  "zh-TW": "永井 康太",
+  "zh-TW_short": "永井"
+ },
+ "B-2": {
+  "ko": "하세가와 료타",
+  "en": "Ryota Hasegawa",
+  "en_short": "R. Hasegawa",
+  "ja": "長谷川 涼太",
+  "ja_short": "長谷川",
+  "zh-TW": "長谷川 涼太",
+  "zh-TW_short": "長谷川"
+ },
+ "B-3": {
+  "ko": "오노 유마",
+  "en": "Yuma Ono",
+  "en_short": "Y. Ono",
+  "ja": "小野 悠真",
+  "ja_short": "小野",
+  "zh-TW": "小野 悠真",
+  "zh-TW_short": "小野"
+ },
+ "B-4": {
+  "ko": "마쓰다 하야토",
+  "en": "Hayato Matsuda",
+  "en_short": "H. Matsuda",
+  "ja": "松田 隼人",
+  "ja_short": "松田",
+  "zh-TW": "松田 隼人",
+  "zh-TW_short": "松田"
+ },
+ "B-5": {
+  "ko": "다케다 겐토",
+  "en": "Kento Takeda",
+  "en_short": "K. Takeda",
+  "ja": "武田 健人",
+  "ja_short": "武田",
+  "zh-TW": "武田 健人",
+  "zh-TW_short": "武田"
+ },
+ "B-6": {
+  "ko": "우치다 준페이",
+  "en": "Junpei Uchida",
+  "en_short": "J. Uchida",
+  "ja": "内田 俊平",
+  "ja_short": "内田",
+  "zh-TW": "內田 俊平",
+  "zh-TW_short": "內田"
+ },
+ "B-7": {
+  "ko": "기타무라 다이스케",
+  "en": "Daisuke Kitamura",
+  "en_short": "D. Kitamura",
+  "ja": "北村 大輔",
+  "ja_short": "北村",
+  "zh-TW": "北村 大輔",
+  "zh-TW_short": "北村"
+ },
+ "B-8": {
+  "ko": "니시무라 게이타",
+  "en": "Keita Nishimura",
+  "en_short": "K. Nishimura",
+  "ja": "西村 啓太",
+  "ja_short": "西村",
+  "zh-TW": "西村 啟太",
+  "zh-TW_short": "西村"
+ },
+ "B-9": {
+  "ko": "후쿠다 가즈키",
+  "en": "Kazuki Fukuda",
+  "en_short": "K. Fukuda",
+  "ja": "福田 一輝",
+  "ja_short": "福田",
+  "zh-TW": "福田 一輝",
+  "zh-TW_short": "福田"
+ },
+ "B-10": {
+  "ko": "미즈노 마사토",
+  "en": "Masato Mizuno",
+  "en_short": "M. Mizuno",
+  "ja": "水野 雅人",
+  "ja_short": "水野",
+  "zh-TW": "水野 雅人",
+  "zh-TW_short": "水野"
+ },
+ "B-11": {
+  "ko": "히라노 나오야",
+  "en": "Naoya Hirano",
+  "en_short": "N. Hirano",
+  "ja": "平野 直哉",
+  "ja_short": "平野",
+  "zh-TW": "平野 直哉",
+  "zh-TW_short": "平野"
+ },
+ "L-0": {
+  "ko": "다카다 유스케",
+  "en": "Yusuke Takada",
+  "en_short": "Y. Takada",
+  "ja": "高田 祐介",
+  "ja_short": "高田",
+  "zh-TW": "高田 祐介",
+  "zh-TW_short": "高田"
+ },
+ "L-1": {
+  "ko": "이시카와 고헤이",
+  "en": "Kohei Ishikawa",
+  "en_short": "K. Ishikawa",
+  "ja": "石川 浩平",
+  "ja_short": "石川",
+  "zh-TW": "石川 浩平",
+  "zh-TW_short": "石川"
+ },
+ "L-2": {
+  "ko": "오카자키 다쿠마",
+  "en": "Takuma Okazaki",
+  "en_short": "T. Okazaki",
+  "ja": "岡崎 拓真",
+  "ja_short": "岡崎",
+  "zh-TW": "岡崎 拓真",
+  "zh-TW_short": "岡崎"
+ },
+ "L-3": {
+  "ko": "세키 료스케",
+  "en": "Ryosuke Seki",
+  "en_short": "R. Seki",
+  "ja": "関 亮介",
+  "ja_short": "関",
+  "zh-TW": "關 亮介",
+  "zh-TW_short": "關"
+ },
+ "L-4": {
+  "ko": "구리하라 신고",
+  "en": "Shingo Kurihara",
+  "en_short": "S. Kurihara",
+  "ja": "栗原 真吾",
+  "ja_short": "栗原",
+  "zh-TW": "栗原 真吾",
+  "zh-TW_short": "栗原"
+ },
+ "L-5": {
+  "ko": "구보타 도모야",
+  "en": "Tomoya Kubota",
+  "en_short": "T. Kubota",
+  "ja": "久保田 智也",
+  "ja_short": "久保田",
+  "zh-TW": "久保田 智也",
+  "zh-TW_short": "久保田"
+ },
+ "L-6": {
+  "ko": "사쿠라이 준야",
+  "en": "Junya Sakurai",
+  "en_short": "J. Sakurai",
+  "ja": "桜井 純也",
+  "ja_short": "桜井",
+  "zh-TW": "櫻井 純也",
+  "zh-TW_short": "櫻井"
+ },
+ "L-7": {
+  "ko": "후지모토 세이야",
+  "en": "Seiya Fujimoto",
+  "en_short": "S. Fujimoto",
+  "ja": "藤本 聖也",
+  "ja_short": "藤本",
+  "zh-TW": "藤本 聖也",
+  "zh-TW_short": "藤本"
+ },
+ "L-8": {
+  "ko": "오구라 히로토",
+  "en": "Hiroto Ogura",
+  "en_short": "H. Ogura",
+  "ja": "小倉 大翔",
+  "ja_short": "小倉",
+  "zh-TW": "小倉 大翔",
+  "zh-TW_short": "小倉"
+ },
+ "L-9": {
+  "ko": "다카노 아키토",
+  "en": "Akito Takano",
+  "en_short": "A. Takano",
+  "ja": "高野 昭人",
+  "ja_short": "高野",
+  "zh-TW": "高野 昭人",
+  "zh-TW_short": "高野"
+ },
+ "L-10": {
+  "ko": "모리타 켄타",
+  "en": "Kenta Morita",
+  "en_short": "K. Morita",
+  "ja": "森田 健太",
+  "ja_short": "森田",
+  "zh-TW": "森田 健太",
+  "zh-TW_short": "森田"
+ },
+ "L-11": {
+  "ko": "시마다 유타",
+  "en": "Yuta Shimada",
+  "en_short": "Y. Shimada",
+  "ja": "島田 優太",
+  "ja_short": "島田",
+  "zh-TW": "島田 優太",
+  "zh-TW_short": "島田"
+ }
+}
