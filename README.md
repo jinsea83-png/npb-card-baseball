@@ -33,8 +33,16 @@
 - 광고 보상: 보석 30, 하루 5회 제한 (한국 시간 자정 초기화, 서버 강제)
 - 결제·광고는 **테스트 지급 단계**입니다. 실제 Google Play Billing / AdMob 연동 전이며 돈이 빠져나가지 않습니다. 화면에 `※ 테스트 결제 · Google Play Billing 연동 전`, `※ 테스트 광고 · AdMob 연동 전`을 표시합니다.
 - 스태미나(⚡)는 도입하지 않았습니다.
-- BGM: 실제 악기 연주 트랙 3곡 번들(`public/bgm/home.mp3`·`match.mp3`·`gacha.mp3`, 합성음·비프음 없음). 기본 켜짐, 설정에서 끄면 유지(`bgmSet`). 화면 매핑: 홈·덱·상점·광고보상·대전·랭킹=home, 경기(리그·PvP)=match, 뽑기·시즌 허브=gacha. 뒤로가기·`visibilitychange hidden`·`pagehide`·`blur`·Capacitor pause·`MainActivity onPause/onStop`에서 즉시 정지, 포그라운드 복귀 시에만 재개. 효과음은 미탑재(기본 꺼짐).
+- BGM: 실제 악기 연주 트랙 3곡 번들(`public/bgm/home.mp3`·`match.mp3`·`gacha.mp3`, 합성음·비프음 없음). 기본 켜짐, 설정에서 끄면 유지(`bgmSet`). 화면 매핑: 홈·덱·상점·광고보상·대전·랭킹=home, 경기(리그·PvP)=match, 뽑기·시즌 허브=gacha. 뒤로가기·`visibilitychange hidden`·`pagehide`·`blur`·Capacitor pause·`MainActivity onPause/onStop`에서 즉시 정지, 포그라운드 복귀 시에만 재개.
 - v1.1.0 localStorage 상태: `bb_state`에 `pvp`(RP·전적·연승·일일 횟수·주간 RP·티어 보상 수령), `att`(출석), `missions`(일일/주간 카운터·수령), `mailbox`(우편함), `settings.speed` 추가.
+
+## v1.2.0 업데이트 (versionName 1.2.0 · versionCode 5)
+
+- **SFX (실악기/어쿠스틱 MP3 10종, 44.1kHz)**: `public/sfx/` — 배트 타격 `bat_line`(안타)·`bat_extra`(장타)·`bat_homerun`(홈런), 포수 미트 `mitt`, 스트라이크 `strike`, 파울팁 `foul`, 관중 환호 `crowd_cheer`·`crowd_big`, 금관 팡파르 `homerun_jingle`·`levelup_jingle`. HTMLAudioElement 풀 재생만 사용(Web Audio 오실레이터 0건). 설정 `효과음` 스위치(기본 켜짐, `sfxSet`로 명시적 끄기 유지), 백그라운드/뒤로가기/타이틀 복귀 시 BGM과 함께 즉시 정지.
+- **선수 육성**: ① 중복 카드 합성(여분 2장 + 코인 800 → 포지션별 스킬 칩 1개) ② 한계돌파 LB +1~+5(등급별 상승폭 SSR +4 / SR +3 / R·N +2, 단계별 중복 2~6장 + 코인 800~6,000, 실행 전 소비 확인 모달) ③ 스킬 칩 12종(타자 6·투수 6)·카드당 슬롯 2개(2번 슬롯은 LB 1단계 개방), 장착 효과가 카드 능력치와 실제 경기 계산(파워·타격·주력·수비·구위·제구·체력, 홈런/삼진 확률, 도루, 피로, 클러치·마무리·좌타 킬러 조건)에 반영.
+- **라인업·투수 운용**: 덱 화면 `선수 / 타순 / 투수진` 탭. 타순 편집(1~9번 ▲▼), 선발·불펜 등록(최대 5명, 등판 순서), 경기 수비 중 [투수교체] 시트에서 불펜 등판. 좌/우 투타 상성(선수별 좌타·우타 / 좌완·우완, 상대 투타 반대손 상성 우세 ▲·같은 손 불리 ▼)을 HUD 배지·능력치 계산에 반영.
+- **연출**: 9회말 찬스(동점~2점 리드) 진입 시 대형 배너 연출 + 우측 상단 상시 리본, 홈런 시 전용 풀스크린 연출(홈런! · 타자 · 점수 · 비거리) + 화면 흔들림 + 홈런 팡파르/관중 함성.
+- **v1.1.1 세이브 호환**: `normalize()`가 기존 필드·값을 그대로 두고 `cards[*].lb/chips`, `chips`, `batting`, `bullpen`, `settings.sfxSet`, `schema`만 추가한다.
 
 ## 가상 구단 매핑 (오리지널 일본풍 구단 12 + 양대 리그 2)
 
