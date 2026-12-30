@@ -20,7 +20,7 @@ let fastSim=false, titleEntered=false, modalOpen=false, toastTimer=null, adRingT
 let resultReturn=null, resultState=null, settingsView="main", drawing=false;
 let rankingTab="all", missionTab="d", mailView=null, pvpOpps=null, pvpExclude=[];
 let bgmEl=null, bgmKey=null, bgmFade=null, bgmSwitchSeq=0, bgmUnlocked=false, bgmLifePaused=(typeof document!=="undefined"&&document.hidden);
-/* v1.2.0: 구장·타격 실악기/어쿠스틱 SFX (HTMLAudioElement, 오실레이터 0건) + 한계돌파/합성/스킬칩/라인업 상수 */
+/* v1.2.1: 구장·타격 실녹음(CC0, Freesound) SFX 8종 + 금관 팡파르 2종 (HTMLAudioElement, 오실레이터 0건) + 한계돌파/합성/스킬칩/라인업 상수 */
 let sfxLog=[], _sfxPool={}, fxTimer=null;
 const SFX_BASE="sfx/";
 const SFX_DEFS={
@@ -128,9 +128,9 @@ function statsOf(p){return p.pos==="P"?[["구위",p.pit],["제구",p.ctl],["체�
 /* v1.1.1: 프로스피A식 능력치 등급 문자 — S 90+ / A 80+ / B 70+ / C 70미만 */
 function statRank(v){return v>=90?["s","S"]:v>=80?["a","A"]:v>=70?["b","B"]:["c","C"]}
 function statRowsHTML(p){const stats=statsOf(p);return stats.map(s=>{const rk=statRank(s[1]);return `<div class="ds-stat t-${rk[0]}"><span>${s[0]}</span><div class="ds-bar"><i style="width:${Math.max(0,Math.min(100,s[1]))}%"></i></div><b>${s[1]}</b><em class="ds-tg">${rk[1]}</em></div>`}).join("")}
-function save(){localStorage.setItem("bb_state",JSON.stringify(S));renderHead();if(token&&serverOk)api("/api/state","PUT",{state:S}).catch(()=>{})}
-async function api(path,method,body){const r=await fetch(API+path,{method:method||"GET",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:body?JSON.stringify(body):undefined});
-  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j}
+function save(){try{localStorage.setItem("bb_state",JSON.stringify(S))}catch(e){toast("이 기기에 저장하지 못했어요 · 저장 공간을 확인해 주세요")}renderHead();if(token&&serverOk)api("/api/state","PUT",{state:S}).catch(()=>{})}
+async function api(path,method,body){let r;try{r=await fetch(API+path,{method:method||"GET",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:body?JSON.stringify(body):undefined})}catch(e){throw new Error("네트워크에 연결할 수 없어요. 연결을 확인하고 다시 시도해 주세요")}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||((r.status>=500?"서버가 잠시 응답하지 않아요. 잠시 후 다시 시도해 주세요.":"요청을 처리하지 못했어요 ("+r.status+")")));return j}
 
 /* ===== toast / modal ===== */
 function toast(msg){const el=$("#toast");if(!el)return;el.textContent=msg;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2400)}
@@ -356,20 +356,33 @@ async function checkServer(){
     if(token){try{const me=await api("/api/me");S=normalize(me.state);userName=me.username;localStorage.setItem("bb_state",JSON.stringify(S))}catch(e){token="";userName="";localStorage.removeItem("bb_token");localStorage.removeItem("bb_user")}}
   }catch(e){serverOk=false}
 }
+function bootFail(e){
+  const txt=$("#loadTxt"),bar=$("#loadBar");
+  if(txt)txt.textContent="불러오지 못했어요 · 다시 시도해 주세요";
+  if(bar)bar.style.width="100%";
+  const b=$("#btnStart");if(b){b.disabled=false;b.textContent="다시 시도";b.onclick=()=>location.reload()}
+  const tl=$("#titleLoad");if(tl)tl.classList.remove("done");
+  if(typeof console!=="undefined"&&console.error)console.error("boot failed",e);
+}
 async function boot(){
-  setLoad(12);
-  await new Promise(r=>setTimeout(r,70));
-  setLoad(30);
-  await new Promise(r=>setTimeout(r,30));
-  setLoad(48);
-  if(!Object.keys(S.deck).length)autoDeck(true);
-  localStorage.setItem("bb_state",JSON.stringify(S));
-  render();
-  setLoad(60);
-  await checkServer();
-  setLoad(88);renderHead();
-  await new Promise(r=>setTimeout(r,140));
-  setLoad(100);
+  try{
+    setLoad(12);
+    await new Promise(r=>setTimeout(r,70));
+    setLoad(30);
+    await new Promise(r=>setTimeout(r,30));
+    setLoad(48);
+    if(!Object.keys(S.deck).length)autoDeck(true);
+    try{localStorage.setItem("bb_state",JSON.stringify(S))}catch(e){toast("이 기기에 저장하지 못했어요 · 저장 공간을 확인해 주세요")}
+    render();
+    setLoad(60);
+    await checkServer();
+    setLoad(88);renderHead();
+    await new Promise(r=>setTimeout(r,140));
+    setLoad(100);
+  }catch(e){bootFail(e)}
+}
+if(typeof window!=="undefined"){
+  window.addEventListener("unhandledrejection",()=>{try{if(typeof toast==="function"&&document.getElementById("toast"))toast("일시적인 오류가 발생했어요 · 다시 시도해 주세요")}catch(e){}});
 }
 
 /* ===== HOME ===== */
@@ -535,7 +548,7 @@ function renderMailModal(){
       ${state}</button>`}).join("");
   openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
     <div class="mail-head"><div class="modal-title" style="margin:0;padding:0;border:none">우편함 <span class="sub" style="margin-left:8px;font-weight:700">${S.mailbox.length}통</span></div>
-      <button class="ds-btn ${un?"ds-btn-gold":"ds-btn-ghost"}" id="mailClaimAll" style="height:42px;font-size:15px" onclick="claimAllMail()" ${un?"":"disabled"}>모두 받기${un?` (${un})`:""}</button></div>
+      <button class="ds-btn ${un?"ds-btn-gold":"ds-btn-ghost"}" id="mailClaimAll" style="height:44px;font-size:15px" onclick="claimAllMail()" ${un?"":"disabled"}>모두 받기${un?` (${un})`:""}</button></div>
     <div class="sub" style="margin-bottom:8px">시스템·시즌·티어 보상과 안내 우편입니다. 보상이 있는 우편은 모두 받기로 한 번에 수령할 수 있어요.</div>
     <div class="mail-list">${list||'<div class="sheet-empty">우편함이 비어 있어요</div>'}</div>`,{boxCls:"mail-box",kind:"mailbox"});
 }
@@ -825,8 +838,8 @@ function vGacha(){
   </div>`}
 function openShortage(cost){openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
   <div class="modal-title center">보석이 부족해요</div>
-  <div class="info-text" style="text-align:center">필요한 보석: ${cost.toLocaleString()}개 · 보유: ${S.gems.toLocaleString()}개<br>상점 또는 광고 보상에서 보석을 모아 보세요.</div>
-  <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">닫기</button><button class="ds-btn ds-btn-gold" onclick="closeModal();go('shop')">상점 가기</button></div>`,{boxCls:"confirm-box"})}
+  <div class="info-text" style="text-align:center">필요한 보석: ${cost.toLocaleString()}개 · 보유: ${S.gems.toLocaleString()}개<br>출석·미션·우편함·PvP 보상으로 보석을 모아 보세요.</div>
+  <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">닫기</button><button class="ds-btn ds-btn-gold" onclick="closeModal();openMissions('d')">미션 보기</button></div>`,{boxCls:"confirm-box"})}
 function rollLocal(){let g="N";
   if(S.pity>=PITY_MAX-1){g="SSR"}
   else{let r=Math.random()*100;for(const [nm,p] of ODDS){if(r<p){g=nm;break}r-=p}}
@@ -1396,16 +1409,15 @@ function statsTable(){
 function bonusOf(p){if(!p.gems||!p.price)return 0;const base=1100/60,per=p.price/p.gems;return Math.max(0,Math.round((base/per-1)*100))}
 function vHub(){
   const rows=standingsRows();
-  const shop=PRODUCTS.map(p=>{const bonus=bonusOf(p),used=p.id==="starter"&&S.starterUsed,isStarter=p.id==="starter";
+  const shop=PRODUCTS.map(p=>{const bonus=bonusOf(p),isStarter=p.id==="starter";
     return `<div class="product-card ${isStarter?"featured gold":""}">
       ${isStarter?'<span class="prod-limit">계정당 1회</span>':(bonus>0?`<span class="prod-bonus ${bonus>=20?"gold":""}">+${bonus}% 보너스</span>`:"")}
       <div class="prod-ic ic-badge">${icGen("g-"+p.id.replace(/_/g,"-"))}</div>
       <div class="prod-name">${p.name}</div>
       <div class="prod-effect">보석 ${p.gems.toLocaleString()}${p.coins?` + 코인 ${p.coins.toLocaleString()}`:""}</div>
       <div class="prod-price">₩${p.price.toLocaleString()}</div>
-      <button class="ds-btn ds-btn-gold prod-buy" onclick="buy('${p.id}')" ${used?"disabled":""}>${used?"구매 완료":"구매"}</button>
+      <button class="ds-btn ds-btn-glass prod-buy soon" onclick="openShopNotice('${p.id}')">준비 중</button>
     </div>`}).join("");
-  const adFull=S.adCount>=AD_DAILY_LIMIT;
   $("#app").innerHTML=`<div class="view hub-view">
     <div class="ds-panel hub-panel hub-season" ${hubFocus==="season"?'style="box-shadow:0 0 0 1px rgba(255,201,74,.35),0 10px 30px rgba(0,0,0,.45)"':""}>
       <div class="hub-tabs">
@@ -1418,21 +1430,21 @@ function vHub(){
       <div class="hub-footer"><button class="ds-btn ds-btn-danger season-reset" onclick="askResetSeason()">시즌 초기화</button></div>
     </div>
     <div class="ds-panel hub-panel hub-shop" ${hubFocus==="shop"?'style="box-shadow:0 0 0 1px rgba(255,201,74,.35),0 10px 30px rgba(0,0,0,.45)"':""}>
-      <div class="panel-title">상점</div>
+      <div class="panel-title">상점 <span class="soon-chip">출시 준비 중</span></div>
       <div class="shop-grid">${shop}</div>
-      <div class="shop-note">※ 테스트 결제 · Google Play Billing 연동 전<br>돈이 빠져나가지 않는 테스트 지급 단계예요.</div>
+      <div class="shop-note">※ 정식 출시와 함께 열려요 · Google Play 인앱 결제 연동 준비 중<br>지금은 결제와 재화 지급이 진행되지 않습니다.</div>
     </div>
     <div class="ds-panel hub-panel hub-ad" ${hubFocus==="ad"?'style="box-shadow:0 0 0 1px rgba(255,201,74,.35),0 10px 30px rgba(0,0,0,.45)"':""}>
-      <div class="panel-title">광고 보상</div>
+      <div class="panel-title">광고 보상 <span class="soon-chip">출시 준비 중</span></div>
       <div class="ad-body">
         <div class="ad-tv ic-badge">${icGen("g-ad-reward")}</div>
         <div class="ad-headline">광고 보고 보석 30개 받기</div>
-        <div class="ad-sub">5초 시청 후 즉시 지급</div>
-        <div class="ad-limit">오늘 <b>${S.adCount}/${AD_DAILY_LIMIT}회</b> 사용</div>
-        <button class="ds-btn ds-btn-gold ad-btn" onclick="watchAd()" ${adFull?"disabled":""}>${adFull?"오늘 한도 완료":"광고 보기"}</button>
-        <div class="ad-reset">매일 자정(한국 시간) 한도가 초기화돼요</div>
+        <div class="ad-sub">정식 출시 후 광고를 끝까지 보면 지급</div>
+        <div class="ad-limit">하루 최대 <b>${AD_DAILY_LIMIT}회</b> · 오픈 예정</div>
+        <button class="ds-btn ds-btn-gold ad-btn" onclick="openAdNotice()">오픈 준비 중</button>
+        <div class="ad-reset">광고 SDK 연동 후 정식 오픈됩니다</div>
       </div>
-      <div class="ad-note">※ 테스트 광고 · AdMob 연동 전</div>
+      <div class="ad-note">※ 광고 미연동 · 지금은 광고 재생과 보상 지급이 없어요</div>
     </div>
   </div>`}
 function askResetSeason(){openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
@@ -1441,71 +1453,28 @@ function askResetSeason(){openModal(`<button class="modal-close" onclick="closeM
   <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">취소</button><button class="ds-btn ds-btn-danger" onclick="doResetSeason()">초기화</button></div>`,{boxCls:"confirm-box"})}
 function doResetSeason(){const t={};TEAMS.forEach(x=>t[x.id]={w:0,l:0,d:0});S.season={game:1,w:0,l:0,d:0,table:t};S.stats={};
   closeModal();save();render();toast("시즌을 초기화했어요")}
-function buy(pid){
-  const p=PRODUCTS.find(x=>x.id===pid);if(!p)return;
-  if(p.id==="starter"&&S.starterUsed){toast("스타터 패키지는 계정당 1회만 구매할 수 있어요");return}
+/* v1.2.1: 출시 전 상점·광고 보상 UI — 실제 결제/광고 SDK 연동 전이므로 결제·지급 없이 '준비 중' 안내만 제공(허위 결제 문구 0) */
+function openShopNotice(pid){
+  const p=PRODUCTS.find(x=>x.id===pid);
   openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
-    <div class="modal-title">테스트 결제</div>
-    <div class="confirm-line"><span>${p.name}</span><b>₩${p.price.toLocaleString()}</b></div>
-    <div class="confirm-line"><span>지급 효과</span><b>보석 ${p.gems.toLocaleString()}${p.coins?` + 코인 ${p.coins.toLocaleString()}`:""}</b></div>
-    ${p.id==="starter"?'<div class="confirm-line"><span>구매 한도</span><b>계정당 1회</b></div>':""}
-    <div class="confirm-warn">※ 테스트 결제입니다. 실제 스토어 결제(Google Play Billing) 연동 전 단계로, 돈이 빠져나가지 않아요.</div>
-    <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">취소</button><button class="ds-btn ds-btn-gold" onclick="confirmBuy('${p.id}')">테스트 지급</button></div>`,{boxCls:"confirm-box",kind:"buy"})}
-async function confirmBuy(pid){
-  const p=PRODUCTS.find(x=>x.id===pid);if(!p)return;
-  try{
-    if(token&&serverOk){const j=await api("/api/shop","POST",{product:pid});S=normalize(j.state)}
-    else{
-      if(p.id==="starter"&&S.starterUsed)throw new Error("스타터 패키지는 계정당 1회만 구매할 수 있어요");
-      S.gems+=p.gems||0;S.coins+=p.coins||0;if(p.id==="starter")S.starterUsed=true;
-    }
-    closeModal();save();render();pulseChip("gem");pulseChip("coin");toast("테스트 지급 완료");
-  }catch(e){
-    closeModal();save();render();
-    openModal(`<div class="modal-title center">구매할 수 없어요</div><div class="info-text" style="text-align:center">${esc(e.message||String(e))}</div><div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal();render()">확인</button></div>`,{boxCls:"confirm-box"});
-  }
-}
-function normalizeAdDay(){if(S.adDate!==todayKey()){S.adDate=todayKey();S.adCount=0}}
-function watchAd(){
-  if(adRingTimer)return;
-  normalizeAdDay();
-  if(S.adCount>=AD_DAILY_LIMIT){toast(`오늘 광고 보상 한도를 모두 사용했어요 (${S.adCount}/${AD_DAILY_LIMIT})`);return}
-  const C=471.2;
-  openModal(`<div class="modal-title center">테스트 광고</div>
-    <div class="sub" style="text-align:center">실제 광고 SDK 연동 전 테스트 광고입니다. 5초가 지나면 보상이 지급돼요.</div>
-    <div class="ad-ring"><svg viewBox="0 0 170 170" aria-hidden="true"><circle class="ring-bg" cx="85" cy="85" r="75"/><circle class="ring-fg" id="adRingFg" cx="85" cy="85" r="75" style="stroke-dashoffset:0"/></svg><div class="ring-num" id="adSec">5</div></div>
-    <div class="sub" style="text-align:center">광고를 끝까지 보면 보석 30개를 드려요.</div>`,{kind:"ad"});
-  const start=Date.now();
-  adRingTimer=setInterval(()=>{
-    const el=$("#adSec"),ring=$("#adRingFg");
-    if(!el){clearInterval(adRingTimer);adRingTimer=null;return}
-    const elapsed=Date.now()-start,frac=Math.min(1,elapsed/5000),remain=Math.max(0,Math.ceil(5-elapsed/1000));
-    if(el.textContent!==String(remain))el.textContent=String(remain);
-    if(ring)ring.style.strokeDashoffset=String(C*frac);
-    if(elapsed>=5000){clearInterval(adRingTimer);adRingTimer=null;grantAd()}
-  },100);
-}
-async function grantAd(){
-  try{
-    if(token&&serverOk){const j=await api("/api/ad","POST",{});S=normalize(j.state)}
-    else{
-      normalizeAdDay();
-      if(S.adCount>=AD_DAILY_LIMIT)throw new Error(`오늘 광고 보상 한도를 모두 사용했어요 (${S.adCount}/${AD_DAILY_LIMIT})`);
-      S.adCount++;S.adDate=todayKey();S.gems+=30;
-    }
-    save();render();pulseChip("gem");
-    openModal(`<div class="modal-title center">광고 보상</div>
-      <div style="display:flex;justify-content:center;margin:12px 0 4px"><span class="reward-chip gem" style="height:60px;font-size:24px;padding:0 26px">${icGen("g-gem")} 보석 +30</span></div>
-      <div class="sub" style="text-align:center">테스트 광고 보상이 지급됐어요. 오늘 ${S.adCount}/${AD_DAILY_LIMIT}회 사용</div>
-      <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal();render()">받기</button></div>`,{boxCls:"confirm-box",kind:"adReward"});
-  }catch(e){
-    openModal(`<div class="modal-title center">광고 보상</div><div class="info-text" style="text-align:center">${esc(e.message||String(e))}</div><div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal();render()">확인</button></div>`,{boxCls:"confirm-box"});
-  }
-}
+    <div class="modal-title center">상점 오픈 준비 중</div>
+    ${p?`<div class="confirm-line"><span>${p.name}</span><b>₩${p.price.toLocaleString()}</b></div>
+    <div class="confirm-line"><span>구성</span><b>보석 ${p.gems.toLocaleString()}${p.coins?` + 코인 ${p.coins.toLocaleString()}`:""}</b></div>`:""}
+    <div class="info-text" style="text-align:center">상점은 정식 출시와 함께 열려요.<br>Google Play 인앱 결제(Billing) 연동 준비 중이라<br><b>지금은 결제와 재화 지급이 진행되지 않습니다.</b></div>
+    <div class="confirm-line"><span>보석 모으기</span><b>출석 · 미션 · 우편함 · PvP 티어 보상</b></div>
+    <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">닫기</button><button class="ds-btn ds-btn-gold" onclick="closeModal();openMissions('d')">미션 보기</button></div>`,{boxCls:"confirm-box",kind:"shopNotice"})}
+function buy(pid){openShopNotice(pid)}
+function openAdNotice(){
+  openModal(`<button class="modal-close" onclick="closeModal()" aria-label="닫기">${ic("close")}</button>
+    <div class="modal-title center">광고 보상 오픈 준비 중</div>
+    <div class="info-text" style="text-align:center">광고 보상은 광고 SDK 연동 후 정식 출시와 함께 열려요.<br><b>지금은 광고 재생과 보상 지급이 없습니다.</b></div>
+    <div class="confirm-line"><span>오픈 예정 보상</span><b>광고 1회 시청 · 보석 30개 (하루 최대 ${AD_DAILY_LIMIT}회)</b></div>
+    <div class="confirm-line"><span>보석 모으기</span><b>출석 · 미션 · 우편함 · PvP 티어 보상</b></div>
+    <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeModal()">닫기</button><button class="ds-btn ds-btn-gold" onclick="closeModal();openMissions('d')">미션 보기</button></div>`,{boxCls:"confirm-box",kind:"adNotice"})}
+function watchAd(){openAdNotice()}
 
 /* ===== SETTINGS / ACCOUNT ===== */
 function openSettings(){settingsView="main";renderSettings()}
-function soundNotice(kind){toast(`${kind}은 아직 준비 중이에요 (미탑재)`)}
 function toggleBgm(){
   if(!S.settings)S.settings={bgm:true,sfx:false,bgmSet:false};
   S.settings.bgmSet=true;S.settings.bgm=!S.settings.bgm;
@@ -1541,7 +1510,7 @@ function renderSettings(){
     body=`<div class="set-section">
       <div class="set-sec-title">사운드</div>
       <div class="set-row"><div><div class="set-label">${ic("music")} BGM</div><div class="set-sub">${S.settings.bgm?"켜짐 · 화면별 실제 악기 연주곡":"꺼짐 · 직접 꺼 둠"}</div></div><button class="ds-switch${S.settings.bgm?" on":""}" role="switch" aria-checked="${S.settings.bgm?"true":"false"}" aria-label="BGM" onclick="toggleBgm()"></button></div>
-      <div class="set-row"><div><div class="set-label">${ic("sound")} 효과음</div><div class="set-sub">${sfxEnabled()?"켜짐 · 실악기·구장 효과음 (배트·미트·환호·홈런 징글)":"꺼짐 · 직접 꺼 둠"}</div></div><button class="ds-switch${sfxEnabled()?" on":""}" id="sfxSwitch" role="switch" aria-checked="${sfxEnabled()?"true":"false"}" aria-label="효과음" onclick="toggleSfx()"></button></div>
+      <div class="set-row"><div><div class="set-label">${ic("sound")} 효과음</div><div class="set-sub">${sfxEnabled()?"켜짐 · 실녹음 효과음 (배트·미트·환호·홈런 징글)":"꺼짐 · 직접 꺼 둠"}</div></div><button class="ds-switch${sfxEnabled()?" on":""}" id="sfxSwitch" role="switch" aria-checked="${sfxEnabled()?"true":"false"}" aria-label="효과음" onclick="toggleSfx()"></button></div>
     </div>
     <div class="set-section">
       <div class="set-sec-title">게임</div>
@@ -1555,7 +1524,7 @@ function renderSettings(){
     <div class="set-section">
       <div class="set-row"><button class="ds-btn ds-btn-ghost set-btn" style="flex:1" onclick="settingsView='support';renderSettings()">${ic("info")} 고객지원</button><button class="ds-btn ds-btn-ghost set-btn" style="flex:1" onclick="settingsView='terms';renderSettings()">${ic("shield")} 약관·개인정보</button></div>
     </div>
-    <div class="ver-line">스타디움 나이트 카드 베이스볼 v1.2.0</div>`;
+    <div class="ver-line">스타디움 나이트 카드 베이스볼 v1.2.1</div>`;
   }else if(settingsView==="account"){
     body=`<button class="link-btn" style="margin-bottom:8px" onclick="settingsView='main';renderSettings()">${ic("back")} 설정으로</button>
       ${userName?`<div class="acct-logged"><div><div class="acct-name">${esc(userName)}</div><div class="sub">${serverOk?"서버에 저장 중":"서버 연결 안 됨"}</div></div><button class="ds-btn ds-btn-danger set-btn" onclick="logout()">${ic("logout")} 로그아웃</button></div>`:
@@ -1571,14 +1540,14 @@ function renderSettings(){
 게임을 이용하다 불편한 점이나 버그가 있으면 앱 스토어 등록 정보의 지원 연락처로 알려주세요.
 될 수 있으면 <b>기기 종류, 화면 크기, 어떤 상황에서 문제가 생겼는지</b>를 함께 적어 주시면 빠르게 확인할 수 있어요.
 
-현재 이 버전은 <b>테스트 결제·테스트 광고</b> 단계입니다. 실제 요금은 청구되지 않아요.</div>`;
+<b>상점·광고 보상</b>은 정식 출시와 함께 열립니다. 이 버전에서는 결제와 광고가 진행되지 않으며, 어떤 요금도 청구되지 않습니다.</div>`;
   }else if(settingsView==="terms"){
     body=`<button class="link-btn" style="margin-bottom:8px" onclick="settingsView='main';renderSettings()">${ic("back")} 설정으로</button>
       <div class="info-text"><b>약관 · 개인정보 요약</b>
 · 수집 항목: 아이디, 비밀번호(단방향 해시 저장). 게스트는 기기 로컬에만 저장됩니다.
 · 이용 목적: 플레이어별 카드·덱·재화·시즌 기록 저장 및 서버 동기화.
 · 보관: 서버 계정 데이터는 탈퇴 요청 전까지 보관됩니다. 게스트 데이터는 기기 저장소를 지우면 삭제됩니다.
-· 제3자 제공: 없음. 결제·광고는 현재 테스트 지급 단계로 실제 결제 정보나 광고 식별자를 수집하지 않습니다.
+· 제3자 제공: 없음. 현재 버전에는 인앱 결제와 광고가 연동되어 있지 않아 결제 정보나 광고 식별자를 수집하지 않습니다.
 
 정식 출시 전 최종 이용약관과 개인정보 처리방침 링크가 연결됩니다.</div>`;
   }
@@ -1586,7 +1555,7 @@ function renderSettings(){
 }
 async function auth(kind){
   const username=($("#uid")?$("#uid").value:"").trim(),password=($("#upw")?$("#upw").value:"");
-  if(!serverOk){toast("서버가 연결되지 않았어요 (로컬 모드)");return}
+  if(!serverOk){toast("서버에 연결하지 못했어요 · 로컬 모드로 계속할 수 있어요");return}
   if(username.length<2||password.length<4){toast("아이디 2자 이상, 비밀번호 4자 이상으로 해주세요");return}
   try{
     const j=await api("/api/"+kind,"POST",{username,password,state:kind==="register"?S:undefined});
@@ -1602,7 +1571,7 @@ function logout(){token="";userName="";localStorage.removeItem("bb_token");local
 if(typeof window!=="undefined"){window.BB={get S(){return S},get token(){return token},get serverOk(){return serverOk},get tab(){return tab},get match(){return match},get selSlot(){return selSlot},
   get bgmStatus(){return {enabled:bgmEnabled(),track:bgmKey,want:bgmTrackForScreen(),paused:bgmEl?bgmEl.paused:true,volume:bgmEl?bgmEl.volume:0,time:bgmEl?bgmEl.currentTime:0,unlocked:bgmUnlocked,lifePaused:bgmLifePaused}},
   pauseBgm,resumeBgm,syncBgm,toggleBgm,
-  newMatch,simAll,go,render,draw,showResultModal,openOdds,openSettings,openLineScore,watchAd,autoDeck,TEAMS,PLAYERS,ODDS,enterGame,onBack,setState:function(x){S=normalize(x);save();render()},
+  newMatch,simAll,go,render,draw,showResultModal,openOdds,openSettings,openLineScore,watchAd,openAdNotice,openShopNotice,autoDeck,TEAMS,PLAYERS,ODDS,enterGame,onBack,setState:function(x){S=normalize(x);save();render()},
   PVP,get pvpOpps(){return pvpOpps},get rankingTab(){return rankingTab},get missionTab(){return missionTab},get mailView(){return mailView},
   startPvp,newMatchPvp,refreshOpps,setRankTab,tierBadgeHTML,
   openAttendance,claimAttendance,attClaimable,attNextDay,
