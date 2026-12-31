@@ -1,8 +1,9 @@
 // ============================================================================
-// Edge Function `api` — 공통 HTTP 규약 (v1.3.0 선행 골격)
+// Edge Function `api` — 공통 HTTP 규약 (v1.3.0 선행 골격 · api v4: 0007 AD_SSV_PENDING 매핑)
 //   * 성공: { ok:true, data, server_time, rev? }   오류: { ok:false, error:{ code, message, retry_after } }
 //   * 상태 변경 POST/PUT 은 X-Idempotency-Key(UUID) 필수 → RPC(p_idem)로 전달
 //   * 요청 본문 ≤ 16KB · JSON 깊이 ≤ 5 · 허용 키 외 400 (설계 3.1/4.4)
+//   * v4(0007): AD_SSV_PENDING → HTTP 409 + error.retryable=true · error.retry_after_ms=2000
 // ============================================================================
 
 export const APP_VERSION = "1.3.1";
@@ -12,7 +13,7 @@ export const ERR_STATUS: Record<string, number> = {
   INSUFFICIENT_FUNDS: 409, NOT_OWNED: 403, LIMIT_REACHED: 409, ALREADY_CLAIMED: 409, ALREADY_MIGRATED: 409,
   ALREADY_SETTLED: 409, ALREADY_IMPORTED: 409, CONFLICT_REV: 409, IDEMPOTENCY_CONFLICT: 409, IN_PROGRESS: 409,
   RATE_LIMITED: 429, RECEIPT_INVALID: 422, RECEIPT_PENDING: 202, RECEIPT_ALREADY_USED: 409, NOT_FOUND: 404,
-  SHOP_NOT_READY: 409, AD_NOT_READY: 409, LEGACY_WINDOW_CLOSED: 410, MATCH_EXPIRED: 409, NO_SAVE: 409, INTERNAL: 500,
+  SHOP_NOT_READY: 409, AD_NOT_READY: 409, AD_SSV_PENDING: 409, LEGACY_WINDOW_CLOSED: 410, MATCH_EXPIRED: 409, NO_SAVE: 409, INTERNAL: 500,
   // 0006 wallet OS split
   INSUFFICIENT_GEMS_ON_PLATFORM: 409, RECEIPT_ALREADY_REFUNDED: 409,
 };
@@ -24,10 +25,14 @@ export const ERR_MESSAGE: Record<string, string> = {
   CONFLICT_REV: "다른 기기에서 먼저 진행됐어요 · 서버 상태를 다시 불러와 주세요", IDEMPOTENCY_CONFLICT: "같은 요청 키로 다른 내용이 왔어요",
   IN_PROGRESS: "같은 요청이 처리 중이에요", RATE_LIMITED: "요청이 너무 잦아요. 잠시 후 다시 시도해 주세요",
   NOT_FOUND: "찾을 수 없어요", SHOP_NOT_READY: "상점은 정식 출시와 함께 열려요", AD_NOT_READY: "광고 보상은 아직 준비 중이에요",
+  AD_SSV_PENDING: "광고 보상을 확인하고 있어요. 잠시만 기다려 주세요",
   MATCH_EXPIRED: "경기 시간이 만료됐어요", NO_SAVE: "세이브가 없어요", LEGACY_WINDOW_CLOSED: "계정 이전 기간이 끝났어요",
   ALREADY_IMPORTED: "이미 이전된 계정이에요", MAINTENANCE: "점검 중이에요", VERSION_UNSUPPORTED: "앱을 업데이트해 주세요", INTERNAL: "서버 오류가 났어요",
   INSUFFICIENT_GEMS_ON_PLATFORM: "보석이 부족해요", RECEIPT_ALREADY_REFUNDED: "이미 환불된 결제예요",
 };
+
+/** 0007: 재시도 가능한 409 — 응답 error 에 retryable:true · retry_after_ms 를 함께 싣는다 */
+export const RETRYABLE_MS: Record<string, number> = { AD_SSV_PENDING: 2000 };
 
 export class ApiError extends Error {
   code: string; detail: string; retryAfter: number;
@@ -64,7 +69,9 @@ export function fail(e: unknown): Response {
   const status = ERR_STATUS[err.code] ?? 500;
   const headers = jsonHeaders(err.code === "RATE_LIMITED" && err.retryAfter ? { "Retry-After": String(err.retryAfter) } : {});
   const fields = err.fields ? { fields: err.fields } : {};
-  return new Response(JSON.stringify({ ok: false, error: { code: err.code, message: err.messageOverride ?? ERR_MESSAGE[err.code] ?? "요청을 처리하지 못했어요", detail: err.detail || undefined, retry_after: err.retryAfter || 0, ...fields } }), { status, headers });
+  const retryableMs = RETRYABLE_MS[err.code] ?? 0;
+  const retryFields = retryableMs > 0 ? { retryable: true, retry_after_ms: retryableMs } : {};
+  return new Response(JSON.stringify({ ok: false, error: { code: err.code, message: err.messageOverride ?? ERR_MESSAGE[err.code] ?? "요청을 처리하지 못했어요", detail: err.detail || undefined, retry_after: err.retryAfter || 0, ...retryFields, ...fields } }), { status, headers });
 }
 
 /** 본문 크기(≤16KB)·깊이(≤5) 검사 후 JSON 파싱. 허용 키 화이트리스트는 각 라우트에서. */

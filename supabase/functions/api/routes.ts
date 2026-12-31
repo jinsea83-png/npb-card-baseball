@@ -146,7 +146,10 @@ route("POST", "/v1/games/npb/shop", async (ctx) => {
 });
 route("POST", "/v1/games/npb/ad-reward/claim", async (ctx) => {
   const b = await readJson(ctx.req, ["placement", "ssv_trans_id"]);
-  return call(ctx, "rpc_ad_reward_claim_npb", { p_uid: need(ctx), p_placement: b.placement ?? "default", p_ssv_trans_id: b.ssv_trans_id ?? null, p_idem: needIdem(ctx), p_platform: ctx.platform });
+  // 0007 SSV 자동 매칭: ssv_trans_id 누락/빈 문자열 → null (RPC 의 p_ssv_trans_id NULL = 자동 매칭 경로).
+  // 문자열이면 trim 해서 명시 경로(하위 호환)로 보낸다.
+  const ssv = typeof b.ssv_trans_id === "string" && b.ssv_trans_id.trim() !== "" ? b.ssv_trans_id.trim() : null;
+  return call(ctx, "rpc_ad_reward_claim_npb", { p_uid: need(ctx), p_placement: b.placement ?? "default", p_ssv_trans_id: ssv, p_idem: needIdem(ctx), p_platform: ctx.platform });
 });
 
 // ── 육성/강화 (설계 3.3 의 4개 엔드포인트 → rpc_grow_npb action) ─────────────
