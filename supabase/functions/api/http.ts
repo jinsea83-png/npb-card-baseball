@@ -13,6 +13,8 @@ export const ERR_STATUS: Record<string, number> = {
   ALREADY_SETTLED: 409, ALREADY_IMPORTED: 409, CONFLICT_REV: 409, IDEMPOTENCY_CONFLICT: 409, IN_PROGRESS: 409,
   RATE_LIMITED: 429, RECEIPT_INVALID: 422, RECEIPT_PENDING: 202, RECEIPT_ALREADY_USED: 409, NOT_FOUND: 404,
   SHOP_NOT_READY: 409, AD_NOT_READY: 409, LEGACY_WINDOW_CLOSED: 410, MATCH_EXPIRED: 409, NO_SAVE: 409, INTERNAL: 500,
+  // 0006 wallet OS split
+  INSUFFICIENT_GEMS_ON_PLATFORM: 409, RECEIPT_ALREADY_REFUNDED: 409,
 };
 
 export const ERR_MESSAGE: Record<string, string> = {
@@ -24,10 +26,15 @@ export const ERR_MESSAGE: Record<string, string> = {
   NOT_FOUND: "찾을 수 없어요", SHOP_NOT_READY: "상점은 정식 출시와 함께 열려요", AD_NOT_READY: "광고 보상은 아직 준비 중이에요",
   MATCH_EXPIRED: "경기 시간이 만료됐어요", NO_SAVE: "세이브가 없어요", LEGACY_WINDOW_CLOSED: "계정 이전 기간이 끝났어요",
   ALREADY_IMPORTED: "이미 이전된 계정이에요", MAINTENANCE: "점검 중이에요", VERSION_UNSUPPORTED: "앱을 업데이트해 주세요", INTERNAL: "서버 오류가 났어요",
+  INSUFFICIENT_GEMS_ON_PLATFORM: "보석이 부족해요", RECEIPT_ALREADY_REFUNDED: "이미 환불된 결제예요",
 };
 
 export class ApiError extends Error {
   code: string; detail: string; retryAfter: number;
+  /** 0006: 보석 부족 오류의 구조화 필드(available_on_platform · locked_other_platform · notice …) */
+  fields?: Record<string, unknown>;
+  /** 0006: ERR_MESSAGE 보다 우선하는 사용자용 메시지 */
+  messageOverride?: string;
   constructor(code: string, detail = "", retryAfter = 0) { super(code + (detail ? ":" + detail : "")); this.code = code; this.detail = detail; this.retryAfter = retryAfter; }
 }
 
@@ -56,7 +63,8 @@ export function fail(e: unknown): Response {
   }
   const status = ERR_STATUS[err.code] ?? 500;
   const headers = jsonHeaders(err.code === "RATE_LIMITED" && err.retryAfter ? { "Retry-After": String(err.retryAfter) } : {});
-  return new Response(JSON.stringify({ ok: false, error: { code: err.code, message: ERR_MESSAGE[err.code] ?? "요청을 처리하지 못했어요", detail: err.detail || undefined, retry_after: err.retryAfter || 0 } }), { status, headers });
+  const fields = err.fields ? { fields: err.fields } : {};
+  return new Response(JSON.stringify({ ok: false, error: { code: err.code, message: err.messageOverride ?? ERR_MESSAGE[err.code] ?? "요청을 처리하지 못했어요", detail: err.detail || undefined, retry_after: err.retryAfter || 0, ...fields } }), { status, headers });
 }
 
 /** 본문 크기(≤16KB)·깊이(≤5) 검사 후 JSON 파싱. 허용 키 화이트리스트는 각 라우트에서. */
