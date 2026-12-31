@@ -5,6 +5,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 /* v1.3.0: API_BASE — 로컬 서버(origin+/v1) 또는 Edge Function `api`(https://<ref>.supabase.co/functions/v1/api/v1). window.__NPB_API_BASE 로 덮어쓴다 */
 const API_BASE=(location.protocol.startsWith("http")?((window.__NPB_API_BASE)||(location.origin+"/v1")):"");
 let PITY_MAX=50, AD_DAILY_LIMIT=5;
+/* v1.3.4: X-App-Version 1.3.4 · 가챠 우측 패널 넘침은 index.html CSS에서 수정 */
 /* v1.3.3: 가챠 확률표 공개 페이지 · AdMob 광고 단위(진구니 스튜디오) · 대만 기회당첨 고정 문구 */
 const RATES_URL="https://jinguni.com/rates/stadium-night/";
 const AD_IDS={rewarded:"ca-app-pub-3736330351683946/6996036495",interstitial:"ca-app-pub-3736330351683946/5682954823",banner:"ca-app-pub-3736330351683946/2651119885"};
@@ -160,7 +161,7 @@ const Adapter={
   newIdem(){try{if(window.crypto&&crypto.randomUUID)return crypto.randomUUID()}catch(e){}return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==="x"?r:(r&0x3|0x8)).toString(16)})},
   loadSession(){try{const x=JSON.parse(localStorage.getItem(ADAPTER_KEYS.session)||"null");if(x&&x.access_token){this.session=x;token=x.access_token;return x}}catch(e){}return null},
   storeSession(x){this.session=x;if(x){try{localStorage.setItem(ADAPTER_KEYS.session,JSON.stringify(x))}catch(e){}token=x.access_token}else{try{localStorage.removeItem(ADAPTER_KEYS.session)}catch(e){}token=""}},
-  headers(idem){const h={"Content-Type":"application/json","X-App-Version":"1.3.3","X-Platform":clientPlatform()};if(this.session&&this.session.access_token)h.Authorization="Bearer "+this.session.access_token;if(idem)h["X-Idempotency-Key"]=idem;return h},
+  headers(idem){const h={"Content-Type":"application/json","X-App-Version":"1.3.4","X-Platform":clientPlatform()};if(this.session&&this.session.access_token)h.Authorization="Bearer "+this.session.access_token;if(idem)h["X-Idempotency-Key"]=idem;return h},
   async raw(method,path,body,opt){opt=opt||{};let r;const ctl=new AbortController();const tid=setTimeout(()=>ctl.abort(),opt.timeout||9000);
     try{r=await fetch(API_BASE+path,{method:method,headers:this.headers(opt.noIdem?null:this.newIdem()),body:body!==undefined?JSON.stringify(body):undefined,signal:ctl.signal})}
     catch(e){clearTimeout(tid);const err=new ApiErr("NETWORK",tr(ERR_KO.NETWORK));err.network=true;throw err}
@@ -206,7 +207,7 @@ const Adapter={
   /* v1.2.1 로컬 세이브 → 서버 (1회). 원본은 bb_state_pre_v130_backup 에 보존(설계 6.2 A-6) */
   async migrateLocal(){try{const raw=this.localLegacyState||JSON.parse(localStorage.getItem("bb_state")||"null");if(!raw||!raw.cards||!raw.season)return false;
       try{localStorage.setItem(ADAPTER_KEYS.backup,JSON.stringify(raw))}catch(e){}
-      const r=await this.raw("POST","/saves/npb/migrate",{local_state:raw,local_saved_at:localStorage.getItem(ADAPTER_KEYS.localSavedAt)||new Date().toISOString(),client_version:"1.3.3"});
+      const r=await this.raw("POST","/saves/npb/migrate",{local_state:raw,local_saved_at:localStorage.getItem(ADAPTER_KEYS.localSavedAt)||new Date().toISOString(),client_version:"1.3.4"});
       this.applySave(r.data);try{localStorage.setItem(ADAPTER_KEYS.migrated,"1")}catch(e){}
       this.lastMigration={migrated:true,from:r.data.migrated_from,rev:r.data.rev};return true;
     }catch(e){
