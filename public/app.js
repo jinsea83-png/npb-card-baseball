@@ -4,7 +4,31 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 /* v1.3.0: API_BASE — 로컬 서버(origin+/v1) 또는 Edge Function `api`(https://<ref>.supabase.co/functions/v1/api/v1). window.__NPB_API_BASE 로 덮어쓴다 */
 const API_BASE=(location.protocol.startsWith("http")?((window.__NPB_API_BASE)||(location.origin+"/v1")):"");
-const PITY_MAX=30, AD_DAILY_LIMIT=5;
+let PITY_MAX=50, AD_DAILY_LIMIT=5;
+/* v1.3.3: 가챠 확률표 공개 페이지 · AdMob 광고 단위(진구니 스튜디오) · 대만 기회당첨 고정 문구 */
+const RATES_URL="https://jinguni.com/rates/stadium-night/";
+const AD_IDS={rewarded:"ca-app-pub-3736330351683946/6996036495",interstitial:"ca-app-pub-3736330351683946/5682954823",banner:"ca-app-pub-3736330351683946/2651119885"};
+const TW_CHANCE_NOTICE="此為機會中獎商品，消費者購買或參與活動不代表即可獲得特定商品。";
+function twFixedNotice(){const lang=(typeof NPB_LANG!=="undefined"&&NPB_LANG.lang)||"ko";return lang==="zh-TW"?'<div class="tw-fixed-notice">'+TW_CHANCE_NOTICE+'</div>':""}
+/* v1.3.3: 확률표 공개 페이지 — @capacitor/browser(Chrome Custom Tab)로 열어 ✕ 닫기 시 게임 상태 그대로 인게임 복귀.
+   광고/브라우저 표시 중 BGM 즉시 정지 → 복귀(포그라운드) 시 재개. 네이티브 플러그인이 없으면 새 탭으로 연다. */
+let browserEvBound=false;
+function openRatesPage(){
+  const url=RATES_URL;
+  const B=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Browser)||null;
+  if(B&&typeof B.open==="function"){
+    try{ if(!browserEvBound&&typeof B.addListener==="function"){ browserEvBound=true; B.addListener("browserFinished",()=>{ try{resumeBgm()}catch(e){} }); } }catch(e){}
+    try{ pauseBgm(); }catch(e){}
+    try{
+      const pr=B.open({url:url,toolbarColor:"#0b1e3a"});
+      if(pr&&pr.catch)pr.catch(()=>{ try{resumeBgm()}catch(e){} });
+      return;
+    }catch(e){ try{resumeBgm()}catch(_){} }
+  }
+  try{ const w=window.open(url,"_blank","noopener"); if(!w)location.href=url; }catch(e){ try{location.href=url}catch(_){} }
+}
+/* v1.3.3: 서버 요청 X-Platform 값 — Android Capacitor 빌드는 "android", 웹(브라우저)은 "web" */
+function clientPlatform(){try{if(window.Capacitor&&typeof window.Capacitor.getPlatform==="function"){const p=window.Capacitor.getPlatform();if(p==="android"||p==="ios"||p==="web")return p;}return "web"}catch(e){return "web"}}
 const SLOT_ORDER=["P","C","1B","2B","3B","SS","LF","CF","RF","DH"];
 const SLOT_POS={LF:[130,78],CF:[420,22],RF:[710,78],SS:[282,218],"2B":[558,218],"3B":[96,320],"1B":[744,320],P:[420,330],C:[420,466],DH:[24,458]};
 const PRODUCTS=[
@@ -111,13 +135,32 @@ let S; try{S=normalize(JSON.parse(localStorage.getItem("bb_state"))||null)}catch
 /* ===== v1.3.0: StateAdapter — 온라인(서버 권위) / 오프라인 연습(로컬) 분리 ===== */
 const ADAPTER_KEYS={session:"bb_v130_session",migrated:"bb_v130_migrated",backup:"bb_state_pre_v130_backup",localSavedAt:"bb_v130_local_saved_at"};
 class ApiErr extends Error{constructor(code,message,status,body){super(message||code);this.code=code;this.status=status;this.body=body||null;this.retryAfter=(body&&body.error&&body.error.retry_after)||0}}
-const ERR_KO={INSUFFICIENT_FUNDS:"보석이 부족해요",INVALID_INPUT:"입력이 올바르지 않아요",NOT_OWNED:"보유하지 않은 카드예요",LIMIT_REACHED:"이미 최대치예요",ALREADY_CLAIMED:"이미 받았어요",CONFLICT_REV:"다른 기기에서 먼저 진행됐어요",RATE_LIMITED:"요청이 너무 잦아요. 잠시 후 다시 시도해 주세요",NOT_FOUND:"찾을 수 없어요",MATCH_EXPIRED:"경기 시간이 만료됐어요. 새 경기를 시작해 주세요",SHOP_NOT_READY:"지금은 상점을 이용할 수 없어요",AD_NOT_READY:"지금은 광고 보상을 이용할 수 없어요",AUTH_REQUIRED:"다시 연결해 주세요",NO_SAVE:"세이브를 불러오지 못했어요",INTERNAL:"서버가 잠시 응답하지 않아요. 잠시 후 다시 시도해 주세요",IDEMPOTENCY_CONFLICT:"요청이 겹쳤어요. 다시 시도해 주세요",IN_PROGRESS:"처리 중이에요. 잠시 후 다시 확인해 주세요",ALREADY_MIGRATED:"이미 서버 세이브로 이전됐어요",ALREADY_SETTLED:"이미 정산된 경기예요",NETWORK:"네트워크에 연결할 수 없어요"};
+const ERR_KO={INSUFFICIENT_GEMS_ON_PLATFORM:"이 기기에서 사용할 수 있는 보석이 부족해요. 다른 OS에서 구매한 유료 보석은 이 기기에서 사용할 수 없어요",INSUFFICIENT_FUNDS:"보석이 부족해요",INVALID_INPUT:"입력이 올바르지 않아요",NOT_OWNED:"보유하지 않은 카드예요",LIMIT_REACHED:"이미 최대치예요",ALREADY_CLAIMED:"이미 받았어요",CONFLICT_REV:"다른 기기에서 먼저 진행됐어요",RATE_LIMITED:"요청이 너무 잦아요. 잠시 후 다시 시도해 주세요",NOT_FOUND:"찾을 수 없어요",MATCH_EXPIRED:"경기 시간이 만료됐어요. 새 경기를 시작해 주세요",SHOP_NOT_READY:"지금은 상점을 이용할 수 없어요",AD_NOT_READY:"지금은 광고 보상을 이용할 수 없어요",AUTH_REQUIRED:"다시 연결해 주세요",NO_SAVE:"세이브를 불러오지 못했어요",INTERNAL:"서버가 잠시 응답하지 않아요. 잠시 후 다시 시도해 주세요",IDEMPOTENCY_CONFLICT:"요청이 겹쳤어요. 다시 시도해 주세요",IN_PROGRESS:"처리 중이에요. 잠시 후 다시 확인해 주세요",ALREADY_MIGRATED:"이미 서버 세이브로 이전됐어요",ALREADY_SETTLED:"이미 정산된 경기예요",NETWORK:"네트워크에 연결할 수 없어요"};
+/* v1.3.3: 0006 지갑 응답(wallets) — gems_usable_here(이 기기 사용 가능) · gems_free · gems_paid_android · gems_paid_ios · locked_other_platform */
+function walletFromWallets(w){
+  if(!w||typeof w!=="object")return null;
+  const bal=o=>o&&o.balance!==undefined?Number(o.balance)||0:null;
+  const free=bal(w.gems_free),paidA=bal(w.gems_paid_android),paidI=bal(w.gems_paid_ios);
+  let usable=(w.gems_usable_here!==undefined)?Number(w.gems_usable_here)||0:(w.gems?Number(w.gems.balance)||0:null);
+  const locked=(w.locked_other_platform!==undefined)?Number(w.locked_other_platform)||0:(paidI!==null?paidI:0);
+  const total=(w.gems_total_all_platforms!==undefined)?Number(w.gems_total_all_platforms)||0:null;
+  if(free===null&&paidA===null&&usable===null)return null;
+  return {usable:usable,free:free,paidAndroid:paidA,paidIos:paidI,lockedOther:locked,total:total,platform:w.platform||null,otherPlatform:w.other_platform||null}
+}
+function walletSummaryHTML(){
+  const w=S&&S.wallet;if(!w||w.usable===null||w.usable===undefined)return "";
+  const f=n=>Number(n||0).toLocaleString();
+  let h='<div class="ws-title">'+T("k442",[f(w.usable)])+'</div>';
+  h+='<div class="ws-split">'+T("k443",[f(w.free||0),f(w.paidAndroid||0)])+'</div>';
+  if(w.lockedOther>0)h+='<div class="ws-lock">'+T("k444",[f(w.lockedOther)])+'</div>';
+  return '<div class="wallet-sum">'+h+'</div>';
+}
 const Adapter={
   online:false, connecting:false, rev:0, session:null, saveTimer:null, lastRecovery:null, lastMigration:null, lastSavePut:null,
   newIdem(){try{if(window.crypto&&crypto.randomUUID)return crypto.randomUUID()}catch(e){}return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==="x"?r:(r&0x3|0x8)).toString(16)})},
   loadSession(){try{const x=JSON.parse(localStorage.getItem(ADAPTER_KEYS.session)||"null");if(x&&x.access_token){this.session=x;token=x.access_token;return x}}catch(e){}return null},
   storeSession(x){this.session=x;if(x){try{localStorage.setItem(ADAPTER_KEYS.session,JSON.stringify(x))}catch(e){}token=x.access_token}else{try{localStorage.removeItem(ADAPTER_KEYS.session)}catch(e){}token=""}},
-  headers(idem){const h={"Content-Type":"application/json","X-App-Version":"1.3.2","X-Platform":"android"};if(this.session&&this.session.access_token)h.Authorization="Bearer "+this.session.access_token;if(idem)h["X-Idempotency-Key"]=idem;return h},
+  headers(idem){const h={"Content-Type":"application/json","X-App-Version":"1.3.3","X-Platform":clientPlatform()};if(this.session&&this.session.access_token)h.Authorization="Bearer "+this.session.access_token;if(idem)h["X-Idempotency-Key"]=idem;return h},
   async raw(method,path,body,opt){opt=opt||{};let r;const ctl=new AbortController();const tid=setTimeout(()=>ctl.abort(),opt.timeout||9000);
     try{r=await fetch(API_BASE+path,{method:method,headers:this.headers(opt.noIdem?null:this.newIdem()),body:body!==undefined?JSON.stringify(body):undefined,signal:ctl.signal})}
     catch(e){clearTimeout(tid);const err=new ApiErr("NETWORK",tr(ERR_KO.NETWORK));err.network=true;throw err}
@@ -128,11 +171,12 @@ const Adapter={
   isOnline(){return !!(this.online&&this.session&&this.session.access_token)},
   /* 서버 응답 {rev,schema_version,state,wallets,mail,pvp,prefs} → 기존 S 모양으로 합성 (화면 코드 무변경) */
   applySave(data){if(!data||!data.state)return S;this.rev=data.rev;const st=data.state,w=data.wallets||{};
-    const merged=Object.assign({},st,{coins:w.coins?w.coins.balance:(st.coins||0),gems:w.gems?w.gems.balance:(st.gems||0),pvp:data.pvp||st.pvp||defPvp(),mailbox:Array.isArray(data.mail)?data.mail:(st.mailbox||[]),settings:Object.assign({},st.settings||{},data.prefs||{})});
+    const wallet=walletFromWallets(w);
+    const merged=Object.assign({},st,{coins:w.coins?w.coins.balance:(st.coins||0),gems:(wallet&&wallet.usable!==null)?wallet.usable:(w.gems?w.gems.balance:(st.gems||0)),wallet:wallet||st.wallet||null,pvp:data.pvp||st.pvp||defPvp(),mailbox:Array.isArray(data.mail)?data.mail:(st.mailbox||[]),settings:Object.assign({},st.settings||{},data.prefs||{})});
     S=normalize(merged);this.cacheLocal();return S},
   /* wallets/mail/pvp 만 담긴 응답(우편·PvP·출석 등) 합성 */
   applyPatch(data){if(!data)return S;const w=data.wallets;const merged=Object.assign({},S);
-    if(w&&w.coins)merged.coins=w.coins.balance;if(w&&w.gems)merged.gems=w.gems.balance;
+    if(w&&w.coins)merged.coins=w.coins.balance;const _wl=walletFromWallets(w);if(_wl){if(_wl.usable!==null)merged.gems=_wl.usable;merged.wallet=_wl}else if(w&&w.gems)merged.gems=w.gems.balance;
     if(data.mail)merged.mailbox=data.mail;if(data.pvp)merged.pvp=data.pvp;
     S=normalize(merged);if(data.rev!==undefined)this.rev=data.rev;this.cacheLocal();return S},
   cacheLocal(){try{localStorage.setItem("bb_state",JSON.stringify(S));localStorage.setItem(ADAPTER_KEYS.localSavedAt,new Date().toISOString())}catch(e){}},
@@ -155,13 +199,14 @@ const Adapter={
       else if(this.hasLocalLegacySave()){await this.migrateLocal();}
       else{try{localStorage.setItem(ADAPTER_KEYS.migrated,"1")}catch(e){}}
       this.setNetState("online");
+      try{await this.fetchConfig()}catch(e){}
       return true;
     }catch(e){if(e.code==="VERSION_UNSUPPORTED"){this.setOffline("error")}else{this.setOffline("offline")}return false}
     finally{this.connecting=false}},
   /* v1.2.1 로컬 세이브 → 서버 (1회). 원본은 bb_state_pre_v130_backup 에 보존(설계 6.2 A-6) */
   async migrateLocal(){try{const raw=this.localLegacyState||JSON.parse(localStorage.getItem("bb_state")||"null");if(!raw||!raw.cards||!raw.season)return false;
       try{localStorage.setItem(ADAPTER_KEYS.backup,JSON.stringify(raw))}catch(e){}
-      const r=await this.raw("POST","/saves/npb/migrate",{local_state:raw,local_saved_at:localStorage.getItem(ADAPTER_KEYS.localSavedAt)||new Date().toISOString(),client_version:"1.3.2"});
+      const r=await this.raw("POST","/saves/npb/migrate",{local_state:raw,local_saved_at:localStorage.getItem(ADAPTER_KEYS.localSavedAt)||new Date().toISOString(),client_version:"1.3.3"});
       this.applySave(r.data);try{localStorage.setItem(ADAPTER_KEYS.migrated,"1")}catch(e){}
       this.lastMigration={migrated:true,from:r.data.migrated_from,rev:r.data.rev};return true;
     }catch(e){
@@ -204,6 +249,8 @@ const Adapter={
   claimMission(scope,id){return this.mutate("/games/npb/missions/"+encodeURIComponent(id)+"/claim",{period:scope})},
   claimAllMissions(scope){return this.mutate("/games/npb/missions/claim-all",{period:scope})},
   claimTier(id){return this.mutate("/games/npb/pvp/tiers/"+encodeURIComponent(id)+"/claim",{})},
+  async adRewardClaim(placement){const j=await this.raw("POST","/games/npb/ad-reward/claim",{placement:placement||"default"});if(j&&j.data){if(j.data.state)this.applySave(j.data);else this.applyPatch(j.data);this.setNetState("online");}return (j&&j.data)||null},
+  async fetchConfig(){try{const j=await this.raw("GET","/config",undefined,{noIdem:true,timeout:4000});const g=(j&&j.data&&j.data.gacha_rates)||null;if(g)applyGachaRates(g);return g||null}catch(e){return null}},
   /* 계정 연동: 이메일 OTP · Google (게스트 → 계정 전환) */
   async requestEmailOtp(email){const j=await this.raw("POST","/auth/email/otp",{email},{noIdem:true});return j.data},
   async verifyEmailOtp(email,code){const j=await this.raw("POST","/auth/email/verify",{email,code});return this.adoptAuthResult(j.data)},
@@ -272,7 +319,10 @@ function openModal(html,opts){opts=opts||{};const layer=$("#modalLayer"),box=$("
   box.scrollTop=0}
 function openSheet(title,body){openModal(T("k078",[ic("close"),title,body]),{sheet:true,kind:"sheet"})}
 function closeModal(){if(adRingTimer){clearInterval(adRingTimer);adRingTimer=null}if(revealTimer){clearTimeout(revealTimer);revealTimer=null}
-  resultReturn=null;const layer=$("#modalLayer");if(!layer)return;layer.hidden=true;layer.className="ds-modal";delete layer.dataset.kind;$("#modalBox").innerHTML="";modalOpen=false}
+  const _kind=($("#modalLayer")&&$("#modalLayer").dataset.kind)||"";
+  resultReturn=null;const layer=$("#modalLayer");if(!layer)return;layer.hidden=true;layer.className="ds-modal";delete layer.dataset.kind;$("#modalBox").innerHTML="";modalOpen=false;
+  /* v1.3.3: 경기 결과 모달을 닫으면 전면 광고 기회(쿨다운 2분 · 실패 시 조용히 넘어감) */
+  if(_kind==="gameover")setTimeout(()=>{try{maybeShowInterstitial()}catch(e){}},350)}
 function closeModalKeepResult(){closeModal()}
 $("#modalLayer").addEventListener("click",e=>{if(e.target.id==="modalLayer")closeModal()});
 
@@ -755,6 +805,16 @@ function vRanking(){
 }
 
 /* ===== GACHA ===== */
+/* v1.3.3: 온라인 /v1/config.gacha_rates 실시간 반영(공시 확률표 단일 소스) — 기본값 SSR 3 · SR 12 · R 35 · N 50 · 천장 50 */
+function applyGachaRates(g){
+  if(!g||typeof g!=="object")return false;
+  const num=k=>{const v=Number(g[k]);return isFinite(v)&&v>0?v:null};
+  const ssr=num("SSR"),sr=num("SR"),r=num("R"),n=num("N"),pity=num("pity");
+  if(ssr!==null&&sr!==null&&r!==null&&n!==null){ODDS.length=0;ODDS.push(["SSR",ssr],["SR",sr],["R",r],["N",n]);}
+  if(pity!==null)PITY_MAX=Math.floor(pity);
+  try{if(typeof titleEntered!=="undefined"&&titleEntered&&tab==="gacha"&&!modalOpen)render()}catch(e){}
+  return true
+}
 function poolOf(g){return Object.values(PLAYERS).filter(p=>p.grade===g)}
 function oddsRows(){return ODDS.map(([g,pct])=>{const n=poolOf(g).length;return {g,pct,n,per:n?(pct/n):0}})}
 function sampleOf(g){return poolOf(g).slice().sort((a,b)=>b.ovr-a.ovr)[0].id}
@@ -762,7 +822,7 @@ function modeText(){return Adapter.isOnline()?T("k209"):T("k210")}
 function vGacha(){
   const owned=Object.keys(S.cards).sort((a,b)=>eff(b,lv(b)).ovr-eff(a,lv(a)).ovr);
   const samples=["SSR","SR","R","N"].map(g=>sampleOf(g));
-  $("#app").innerHTML=T("k211",[samples.map((id,i)=>`<div class="compare-cell">${fullCard(id,"md",0)}<div class="comp-cap ${["SSR","SR","R","N"][i]}">${["SSR","SR","R","N"][i]} ${ODDS[i][1]}%</div></div>`).join(""),owned.length,owned.map(id=>{const c=S.cards[id];return T("k212",[id,esc(displayName(id)),tileCard(id),id,c.lv>=5?T("k213"):T("k214")+c.lv])}).join(""),S.pity,Math.min(100,S.pity/PITY_MAX*100),ODDS.map(([g,p])=>`<span class="rate-chip ${g}">${g} ${p}%</span>`).join(""),icGen("g-gem"),icGen("g-gem"),ic("info"),modeText(),ic("card"),ic("shield"),ic("plus"),owned.length,S.pity])}
+  $("#app").innerHTML=T("k211",[samples.map((id,i)=>`<div class="compare-cell">${fullCard(id,"md",0)}<div class="comp-cap ${["SSR","SR","R","N"][i]}">${["SSR","SR","R","N"][i]} ${ODDS[i][1]}%</div></div>`).join(""),owned.length,owned.map(id=>{const c=S.cards[id];return T("k212",[id,esc(displayName(id)),tileCard(id),id,c.lv>=5?T("k213"):T("k214")+c.lv])}).join(""),S.pity,Math.min(100,S.pity/PITY_MAX*100),ODDS.map(([g,p])=>`<span class="rate-chip ${g}">${g} ${p}%</span>`).join(""),icGen("g-gem"),icGen("g-gem"),ic("info"),modeText(),ic("card"),ic("shield"),ic("plus"),owned.length,S.pity,T("k431"),twFixedNotice()])}
 function openShortage(cost){openModal(T("k215",[ic("close"),cost.toLocaleString(),S.gems.toLocaleString()]),{boxCls:"confirm-box"})}
 function rollLocal(){let g="N";
   if(S.pity>=PITY_MAX-1){g="SSR"}
@@ -809,7 +869,7 @@ function skipReveal(){const layer=$("#modalLayer");layer.classList.add("skip");c
 function openOdds(){
   if(modalOpen&&$("#modalLayer").dataset.kind==="result"&&resultState){resultReturn={got:resultState.got.slice(),isNew:resultState.isNew.slice()}}
   const rows=oddsRows();
-  openModal(T("k221",[ic("close"),rows.map(r=>T("k222",[r.g,r.g,r.pct,r.n,r.per.toFixed(2)])).join(""),rows.map(r=>r.g+" "+r.n+T("k223")).join(" · "),S.pity]),{kind:"odds"});
+  openModal(T("k221",[ic("close"),rows.map(r=>T("k222",[r.g,r.g,r.pct,r.n,r.per.toFixed(2)])).join(""),rows.map(r=>r.g+" "+r.n+T("k223")).join(" · "),S.pity,T("k431"),twFixedNotice(),ODDS.map(([g,p])=>g+" "+p+"%").join(" · ")]),{kind:"odds"});
 }
 function closeOdds(){if(resultReturn){const r=resultReturn;resultReturn=null;showResultModal(r.got,r.isNew,true)}else closeModal()}
 async function enhance(id,fromDetail){
@@ -1206,7 +1266,8 @@ function vHub(){
   const rows=standingsRows();
   const shop=PRODUCTS.map(p=>{const bonus=bonusOf(p),isStarter=p.id==="starter";
     return T("k371",[isStarter?"featured gold":"",isStarter?T("k372"):(bonus>0?T("k373",[bonus>=20?"gold":"",bonus]):""),icGen("g-"+p.id.replace(/_/g,"-")),tr(p.name),p.gems.toLocaleString(),p.coins?T("k374",[p.coins.toLocaleString()]):"",p.price.toLocaleString(),p.id])}).join("");
-  $("#app").innerHTML=T("k375",[hubFocus==="season"?'style="box-shadow:0 0 0 1px rgba(255,201,74,.35),0 10px 30px rgba(0,0,0,.45)"':"",hubSeasonTab==="rank"?"on":"",hubSeasonTab==="stats"?"on":"",S.season.game,hubSeasonTab==="rank"?rankHTML(rows):`<div class="stats-wrap">${statsTable()}</div>`,hubSeasonTab==="rank"?T("k376",[statsPreview()]):"",hubFocus==="shop"?'style="box-shadow:0 0 0 1px rgba(255,201,74,.35),0 10px 30px rgba(0,0,0,.45)"':"",shop,hubFocus==="ad"?'style="box-shadow:0 0 0 1px rgba(255,201,74,.35),0 10px 30px rgba(0,0,0,.45)"':"",icGen("g-ad-reward"),AD_DAILY_LIMIT])}
+  $("#app").innerHTML=T("k375",[hubFocus==="season"?'style="box-shadow:0 0 0 1px rgba(255,201,74,.35),0 10px 30px rgba(0,0,0,.45)"':"",hubSeasonTab==="rank"?"on":"",hubSeasonTab==="stats"?"on":"",S.season.game,hubSeasonTab==="rank"?rankHTML(rows):`<div class="stats-wrap">${statsTable()}</div>`,hubSeasonTab==="rank"?T("k376",[statsPreview()]):"",hubFocus==="shop"?'style="box-shadow:0 0 0 1px rgba(255,201,74,.35),0 10px 30px rgba(0,0,0,.45)"':"",shop,hubFocus==="ad"?'style="box-shadow:0 0 0 1px rgba(255,201,74,.35),0 10px 30px rgba(0,0,0,.45)"':"",icGen("g-ad-reward"),AD_DAILY_LIMIT]);
+  const _shopEl=$("#app .hub-shop");if(_shopEl){const _sn=_shopEl.querySelector(".shop-note");if(_sn)_sn.insertAdjacentHTML("beforebegin",walletSummaryHTML())}}
 function askResetSeason(){if(Adapter.isOnline()){openModal(T("k377",[ic("close")]),{boxCls:"confirm-box",kind:"onlineBlocked"});return}
   openModal(T("k378",[ic("close")]),{boxCls:"confirm-box"})}
 function doResetSeason(){if(Adapter.isOnline()){closeModal();toast(T("k379"));return}
@@ -1217,9 +1278,88 @@ function openShopNotice(pid){
   const p=PRODUCTS.find(x=>x.id===pid);
   openModal(T("k381",[ic("close"),p?T("k382",[tr(p.name),p.price.toLocaleString(),p.gems.toLocaleString(),p.coins?T("k374",[p.coins.toLocaleString()]):""]):""]),{boxCls:"confirm-box",kind:"shopNotice"})}
 function buy(pid){openShopNotice(pid)}
+/* ===== v1.3.3 AdMob (보상형 · 전면) — 네이티브 SDK는 Capacitor.Plugins.AdMob ===== */
+const AD_INTERSTITIAL_COOLDOWN_MS=120000;
+let adInitP=null, adBound=false, adFlow=null, adClaimP=null, adRewardSeen=false, adInterBusy=false, lastInterstitialAt=0;
+function admobPlugin(){try{return (window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.AdMob)||null}catch(e){return null}}
+function bindAdMobEvents(A){
+  if(adBound)return; adBound=true;
+  try{
+    A.addListener("onRewardedVideoAdShowed",()=>{ pauseBgm(); });
+    A.addListener("onRewardedVideoAdReward",()=>{ onRewardAdReward(); });
+    A.addListener("onRewardedVideoAdDismissed",()=>{ onRewardAdDismissed(); });
+    A.addListener("onRewardedVideoAdFailedToShow",()=>{ if(adFlow){ adFlow=null; adRewardSeen=false; resumeBgm(); toast(T("k436")); } });
+    A.addListener("interstitialAdShowed",()=>{ pauseBgm(); });
+    A.addListener("interstitialAdDismissed",()=>{ resumeBgm(); });
+    A.addListener("interstitialAdFailedToShow",()=>{ resumeBgm(); });
+  }catch(e){}
+}
+function admobInit(){
+  const A=admobPlugin(); if(!A)return Promise.reject(new Error("ADMOB_UNAVAILABLE"));
+  if(!adInitP){ adInitP=Promise.resolve().then(()=>A.initialize({initializeForTesting:false})).catch(e=>{adInitP=null;throw e}); }
+  return adInitP.then(()=>{ bindAdMobEvents(A); return A; });
+}
+/* 보상 지급은 네이티브 onRewardedVideoAdReward(끝까지 시청 완료) 콜백에서만 시작한다. 실패·중도 종료 시 지급 없음. */
+function onRewardAdReward(){
+  if(!adFlow||adRewardSeen)return;
+  adRewardSeen=true;
+  adClaimP=claimAdRewardOnline();
+}
+async function claimAdRewardOnline(){
+  try{
+    const d=await Adapter.adRewardClaim("rewarded_main");
+    if(d){ try{renderHead()}catch(e){} return T("k437"); }
+    return T("k439");
+  }catch(e){
+    const code=(e&&e.code)||"";
+    if(code==="AD_NOT_READY")return T("k031");
+    if(code==="LIMIT_REACHED"||code==="ALREADY_CLAIMED")return T("k438",[AD_DAILY_LIMIT]);
+    return T("k439");
+  }
+}
+function onRewardAdDismissed(){
+  const flow=adFlow, seen=adRewardSeen, cp=adClaimP;
+  adFlow=null; adRewardSeen=false; adClaimP=null;
+  resumeBgm();
+  if(!flow)return;
+  if(!seen){ toast(T("k440")); return; }
+  if(cp)cp.then(msg=>{ if(msg)toast(msg) });
+}
+async function watchAd(){
+  if(adFlow)return;
+  if(S.adCount>=AD_DAILY_LIMIT){ toast(T("k438",[AD_DAILY_LIMIT])); return; }
+  const A=admobPlugin();
+  if(!A){ openAdNotice(); return; }
+  if(!Adapter.isOnline()){ offlineNotice(tr("광고 보상")); return; }
+  adFlow="rewarded"; adRewardSeen=false; adClaimP=null;
+  try{
+    await admobInit();
+    const uid=(Adapter.session&&Adapter.session.user&&Adapter.session.user.id)||"";
+    const opt={adId:AD_IDS.rewarded,isTesting:false};
+    if(uid)opt.ssv={userId:String(uid)};
+    await A.prepareRewardVideoAd(opt);
+    const pr=A.showRewardVideoAd();
+    if(pr&&pr.then)pr.then(()=>{ if(adFlow&&!adRewardSeen)onRewardAdReward(); }).catch(()=>{ if(adFlow){ adFlow=null; adRewardSeen=false; resumeBgm(); toast(T("k436")); } });
+  }catch(e){
+    if(adFlow){ adFlow=null; adRewardSeen=false; resumeBgm(); toast(T("k436")); }
+  }
+}
+async function maybeShowInterstitial(){
+  if(adFlow||adInterBusy)return;
+  if(Date.now()-lastInterstitialAt<AD_INTERSTITIAL_COOLDOWN_MS)return;
+  const A=admobPlugin(); if(!A)return;
+  if(!Adapter.isOnline())return;
+  adInterBusy=true;
+  try{
+    await admobInit();
+    await A.prepareInterstitial({adId:AD_IDS.interstitial,isTesting:false});
+    lastInterstitialAt=Date.now();
+    await A.showInterstitial();
+  }catch(e){ /* 광고 없음·미준비: 조용히 넘어감 */ }
+  finally{ adInterBusy=false; }
+}
 function openAdNotice(){
   openModal(T("k383",[ic("close"),AD_DAILY_LIMIT]),{boxCls:"confirm-box",kind:"adNotice"})}
-function watchAd(){openAdNotice()}
 
 /* ===== SETTINGS / ACCOUNT ===== */
 function openSettings(){settingsView="main";renderSettings()}
@@ -1278,10 +1418,46 @@ async function verifyEmailOtp(){
   if(!/^\d{6}$/.test(code)){toast(T("k424"));return}
   try{const r=await Adapter.verifyEmailOtp(em,code);afterAccountLink(r,T("k425"));}catch(e){toast(e.message||String(e))}
 }
+let googleBusy=false;
+function googleNative(){try{return (window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.GoogleAuth)||null}catch(e){return null}}
+async function finishGoogleLink(tok){
+  if(!Adapter.isOnline()){toast(T("k420"));return}
+  try{const r=await Adapter.googleLogin(tok);afterAccountLink(r,"Google");}
+  catch(e){
+    const code=(e&&e.code)||"";
+    if(code==="NETWORK"||(e&&e.network))toast(T("k435"));
+    else if(code==="INVALID_INPUT"||code==="AUTH_REQUIRED")toast(T("k434"));
+    else toast((e&&e.message)||T("k434"));
+  }
+}
+/* v1.3.3: Android Credential Manager(GoogleAuth 네이티브 플러그인)에서 id_token을 받아
+   window.__NPB_GOOGLE_ID_TOKEN → Adapter.googleLogin → POST /v1/auth/google 로 연결한다. */
 async function googleAccountLink(){
-  const tok=window.__NPB_GOOGLE_ID_TOKEN||"";
-  if(tok){if(!Adapter.isOnline()){toast(T("k420"));return}try{const r=await Adapter.googleLogin(tok);afterAccountLink(r,"Google");}catch(e){toast(e.message||String(e))}return}
-  openModal(T("k426",[ic("close")]),{boxCls:"confirm-box",kind:"googleInfo"});
+  if(googleBusy)return;
+  let tok=window.__NPB_GOOGLE_ID_TOKEN||"";
+  const ga=googleNative();
+  if(!tok&&(!ga||typeof ga.signIn!=="function")){
+    openModal(T("k426",[ic("close")]),{boxCls:"confirm-box",kind:"googleInfo"});return;
+  }
+  if(!tok){
+    if(!Adapter.isOnline()){toast(T("k420"));return}
+    googleBusy=true;
+    try{
+      const res=await ga.signIn({});
+      tok=(res&&(res.idToken||res.id_token))||"";
+    }catch(e){
+      const code=String((e&&(e.code||e.message))||"");
+      if(/CANCEL/i.test(code))toast(T("k432"));
+      else if(/NO_CREDENTIAL/i.test(code))toast(T("k433"));
+      else if(/NETWORK|TIMEOUT|UNAVAILABLE/i.test(code))toast(T("k435"));
+      else toast(T("k434"));
+      return;
+    }finally{googleBusy=false}
+    if(!tok){toast(T("k434"));return}
+    try{window.__NPB_GOOGLE_ID_TOKEN=tok}catch(e){}
+  }
+  try{await finishGoogleLink(tok);}
+  finally{try{window.__NPB_GOOGLE_ID_TOKEN=""}catch(e){}}
 }
 function afterAccountLink(r,label){
   settingsView="main";render();renderSettings();
@@ -1297,7 +1473,7 @@ if(typeof window!=="undefined"){window.BB={get S(){return S},get token(){return 
   openConnectionInfo,reconnectOnline,offlineNotice,openApiErrorModal,sendEmailOtp,verifyEmailOtp,googleAccountLink,afterAccountLink,saveLocalOnly,accountShortLabel,netBadgeHTML,
   get bgmStatus(){return {enabled:bgmEnabled(),track:bgmKey,want:bgmTrackForScreen(),paused:bgmEl?bgmEl.paused:true,volume:bgmEl?bgmEl.volume:0,time:bgmEl?bgmEl.currentTime:0,unlocked:bgmUnlocked,lifePaused:bgmLifePaused}},
   pauseBgm,resumeBgm,syncBgm,toggleBgm,
-  newMatch,simAll,go,render,draw,showResultModal,openOdds,openSettings,openLineScore,watchAd,openAdNotice,openShopNotice,autoDeck,TEAMS,PLAYERS,ODDS,enterGame,onBack,setState:function(x){S=normalize(x);save();render()},
+  newMatch,simAll,go,render,draw,showResultModal,openOdds,openSettings,openLineScore,watchAd,openAdNotice,openShopNotice,autoDeck,TEAMS,PLAYERS,ODDS,enterGame,onBack,applyGachaRates,get PITY_MAX(){return PITY_MAX},get AD_IDS(){return AD_IDS},maybeShowInterstitial,openRatesPage,setState:function(x){S=normalize(x);save();render()},
   PVP,get pvpOpps(){return pvpOpps},get rankingTab(){return rankingTab},get missionTab(){return missionTab},get mailView(){return mailView},
   startPvp,newMatchPvp,refreshOpps,setRankTab,tierBadgeHTML,
   openAttendance,claimAttendance,attClaimable,attNextDay,

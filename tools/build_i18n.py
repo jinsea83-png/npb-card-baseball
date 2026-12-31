@@ -174,6 +174,247 @@ for _k, _tr in TR.items():
 for _l in ('en', 'ja', 'zh'):
     TR['k391'][_l] = TR['k391'][_l].replace('v1.3.1', 'v1.3.2')
 
+# ---- v1.3.3: 정식 Google 로그인 · AdMob 보상형 · 가챠 확률표 공개 링크 (ko·en·ja·zh-TW) ----
+# 1) 설정 화면 버전 표기 v1.3.2 -> v1.3.3
+SRC['k391'] = SRC['k391'].replace('v1.3.2', 'v1.3.3')
+for _l in ('en', 'ja', 'zh'):
+    TR['k391'][_l] = TR['k391'][_l].replace('v1.3.2', 'v1.3.3')
+
+# 2) v1.3.3 신규 토큰 — 확률표 공개 링크 · Google 로그인 안내 토스트 · 광고 보상 안내
+V133_NEW = {
+ 'k431': {'ko': '확률표 보기', 'en': 'Drop Rates', 'ja': '提供割合', 'zh': '機率說明'},
+ 'k432': {'ko': 'Google 로그인을 취소했어요', 'en': 'Google sign-in was canceled', 'ja': 'Google ログインをキャンセルしました', 'zh': '已取消 Google 登入'},
+ 'k433': {'ko': '이 기기에 로그인된 Google 계정이 없어요. 기기 설정에서 Google 계정을 추가한 뒤 다시 시도해 주세요.',
+          'en': 'No Google account is signed in on this device. Add a Google account in device settings and try again.',
+          'ja': 'この端末にログインしている Google アカウントがありません。端末の設定で Google アカウントを追加してから、もう一度お試しください。',
+          'zh': '此裝置沒有已登入的 Google 帳號。請在裝置設定中新增 Google 帳號後再試一次。'},
+ 'k434': {'ko': 'Google 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.',
+          'en': 'Google sign-in failed. Please try again in a moment.',
+          'ja': 'Google ログインに失敗しました。しばらくしてからもう一度お試しください。',
+          'zh': 'Google 登入失敗，請稍後再試。'},
+ 'k435': {'ko': '네트워크에 연결할 수 없어 Google 로그인을 완료하지 못했어요. 연결 상태를 확인한 뒤 다시 시도해 주세요.',
+          'en': "Couldn't complete Google sign-in because the network is unavailable. Check your connection and try again.",
+          'ja': 'ネットワークに接続できないため Google ログインを完了できませんでした。接続を確認してもう一度お試しください。',
+          'zh': '無法連線網路，未能完成 Google 登入。請確認連線後再試一次。'},
+ 'k436': {'ko': '광고를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+          'en': "Couldn't load the ad. Please try again in a moment.",
+          'ja': '広告を読み込めませんでした。しばらくしてからもう一度お試しください。',
+          'zh': '無法載入廣告，請稍後再試。'},
+ 'k437': {'ko': '광고 시청 완료! 보석 30개를 받았어요',
+          'en': 'Ad completed! You received 30 Gems',
+          'ja': '広告視聴完了！ジェム30個を受け取りました',
+          'zh': '廣告觀看完成！獲得 30 顆寶石'},
+ 'k438': {'ko': '오늘은 광고 보상을 모두 받았어요 (하루 최대 {0}회)',
+          'en': "You've received all ad rewards for today (up to {0} a day)",
+          'ja': '本日の広告報酬はすべて受け取りました（1日最大 {0}回）',
+          'zh': '今日的廣告獎勵已全部領取（每日最多 {0} 次）'},
+ 'k439': {'ko': '광고 보상을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.',
+          'en': "Couldn't confirm the ad reward. Please try again in a moment.",
+          'ja': '広告報酬を確認できませんでした。しばらくしてからもう一度お試しください。',
+          'zh': '無法確認廣告獎勵，請稍後再試。'},
+ 'k440': {'ko': '광고를 끝까지 보지 않아 보상이 지급되지 않았어요',
+          'en': "You didn't watch the ad to the end, so no reward was given",
+          'ja': '広告を最後まで視聴しなかったため、報酬は付与されませんでした',
+          'zh': '未完整觀看廣告，因此不發放獎勵'},
+ 'k441': {'ko': '이 기기에서 사용할 수 있는 보석이 부족해요. 다른 OS에서 구매한 유료 보석은 이 기기에서 사용할 수 없어요',
+          'en': "Not enough Gems usable on this device. Paid Gems bought on another OS can't be used here.",
+          'ja': 'この端末で使用できるジェムが足りません。別のOSで購入した有償ジェムはこの端末では使用できません。',
+          'zh': '本裝置可使用的寶石不足。在其他系統購買的付費寶石無法在此裝置使用。'},
+ 'k442': {'ko': '사용 가능 보석 {0}', 'en': 'Usable Gems {0}', 'ja': '使用可能ジェム {0}', 'zh': '可使用寶石 {0}'},
+ 'k443': {'ko': '무료 {0} · 유료(Android) {1}', 'en': 'Free {0} · Paid (Android) {1}', 'ja': '無料 {0} · 有償(Android) {1}', 'zh': '免費 {0} · 付費(Android) {1}'},
+ 'k444': {'ko': '다른 OS에서 구매한 유료 보석 {0}개는 이 기기에서 사용할 수 없어요',
+          'en': "Paid Gems bought on another OS ({0}) can't be used on this device",
+          'ja': '別のOSで購入した有償ジェム{0}個はこの端末では使用できません',
+          'zh': '在其他系統購買的付費寶石 {0} 顆無法在此裝置使用'},
+}
+for _k, _v in V133_NEW.items():
+    SRC[_k] = _v['ko']
+    TR[_k] = {'en': _v['en'], 'ja': _v['ja'], 'zh': _v['zh']}
+
+# 3) 가챠 확률·천장(SSR 3% · SR 12% · R 35% · N 50% · 천장 50회) + 확률표 공개 링크 버튼 · 대만 고정 문구 자리
+V133 = []
+# k211 뽑기 화면
+V133 += [
+ ('k211', 'ko', '30회', '50회'), ('k211', 'ko', '{3}/30', '{3}/50'), ('k211', 'ko', '{14}/30', '{14}/50'),
+ ('k211', 'en', '30-draw', '50-draw'), ('k211', 'en', 'within 30 draws', 'within 50 draws'), ('k211', 'en', '{3}/30', '{3}/50'), ('k211', 'en', '{14}/30', '{14}/50'),
+ ('k211', 'ja', '30回', '50回'), ('k211', 'ja', '{3}/30', '{3}/50'), ('k211', 'ja', '{14}/30', '{14}/50'),
+ ('k211', 'zh', '30 抽', '50 抽'), ('k211', 'zh', '{3}/30', '{3}/50'), ('k211', 'zh', '{14}/30', '{14}/50'),
+]
+# k217 뽑기 결과 모달
+V133 += [
+ ('k217', 'ko', '30회 천장 SSR 보장 · 10연차 SR 이상 1장 보장 · 현재 천장 {7}/30', '50회 천장 SSR 보장 · 10연차 SR 이상 1장 보장 · 현재 천장 {7}/50'),
+ ('k217', 'en', '30-draw SSR pity · 10-draw guarantees 1 SR+ · Current pity {7}/30', '50-draw SSR pity · 10-draw guarantees 1 SR+ · Current pity {7}/50'),
+ ('k217', 'ja', '30回天井 SSR保証 · 10連でSR以上1枚保証 · 現在の天井 {7}/30', '50回天井 SSR保証 · 10連でSR以上1枚保証 · 現在の天井 {7}/50'),
+ ('k217', 'zh', '30 抽保底 SSR · 10 連抽保證 SR 以上 1 張 · 目前保底 {7}/30', '50 抽保底 SSR · 10 連抽保證 SR 以上 1 張 · 目前保底 {7}/50'),
+]
+# k221 인게임 확률 모달
+V133 += [
+ ('k221', 'ko', 'SSR 5% · SR 20% · R 45% · N 30%', 'SSR 3% · SR 12% · R 35% · N 50%'),
+ ('k221', 'ko', '(SSR 3% · SR 12% · R 35% · N 50%)', '({6})'),
+ ('k221', 'ko', '<b>30회 천장</b> — 30회 연속 SSR이 나오지 않으면 30번째 추첨은 SSR로 확정됩니다. SSR을 얻으면 천장 카운트가 0으로 초기화됩니다. (현재 {3}/30)',
+                '<b>50회 천장</b> — 50회 연속 SSR이 나오지 않으면 50번째 추첨은 SSR로 확정됩니다. SSR을 얻으면 천장 카운트가 0으로 초기화됩니다. (현재 {3}/50)'),
+ ('k221', 'en', 'SSR 5% · SR 20% · R 45% · N 30%', 'SSR 3% · SR 12% · R 35% · N 50%'),
+ ('k221', 'en', '(SSR 3% · SR 12% · R 35% · N 50%)', '({6})'),
+ ('k221', 'en', '<b>30-draw pity</b> — If no SSR appears in 29 consecutive draws, the 30th draw is guaranteed SSR. Getting an SSR resets the pity counter to 0. (Current {3}/30)',
+                '<b>50-draw pity</b> — If no SSR appears in 49 consecutive draws, the 50th draw is guaranteed SSR. Getting an SSR resets the pity counter to 0. (Current {3}/50)'),
+ ('k221', 'ja', 'SSR 5% · SR 20% · R 45% · N 30%', 'SSR 3% · SR 12% · R 35% · N 50%'),
+ ('k221', 'ja', '（SSR 3% · SR 12% · R 35% · N 50%）', '（{6}）'),
+ ('k221', 'ja', '<b>30回天井</b> — 30回連続でSSRが出なかった場合、30回目の抽選はSSRで確定します。SSRを獲得すると天井カウントは0にリセットされます。（現在 {3}/30）',
+                '<b>50回天井</b> — 50回連続でSSRが出なかった場合、50回目の抽選はSSRで確定します。SSRを獲得すると天井カウントは0にリセットされます。（現在 {3}/50）'),
+ ('k221', 'zh', 'SSR 5% · SR 20% · R 45% · N 30%', 'SSR 3% · SR 12% · R 35% · N 50%'),
+ ('k221', 'zh', '（SSR 3% · SR 12% · R 35% · N 50%）', '（{6}）'),
+ ('k221', 'zh', '<b>30 抽保底</b> — 連續 30 抽未出現 SSR 時，第 30 抽必定為 SSR。獲得 SSR 後保底計數歸零。（目前 {3}/30）',
+                '<b>50 抽保底</b> — 連續 50 抽未出現 SSR 時，第 50 抽必定為 SSR。獲得 SSR 後保底計數歸零。（目前 {3}/50）'),
+]
+# k221 하단: 확률표 공개 링크 버튼({4}) + 대만 고정 문구 자리({5})
+V133 += [
+ ('k221', 'ko', '<div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeOdds()">닫기</button></div>',
+                '{5}\n    <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeOdds();openRatesPage()">{4}</button><button class="ds-btn ds-btn-gold" onclick="closeOdds()">닫기</button></div>'),
+ ('k221', 'en', '<div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeOdds()">Close</button></div>',
+                '{5}\n    <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeOdds();openRatesPage()">{4}</button><button class="ds-btn ds-btn-gold" onclick="closeOdds()">Close</button></div>'),
+ ('k221', 'ja', '<div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeOdds()">閉じる</button></div>',
+                '{5}\n    <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeOdds();openRatesPage()">{4}</button><button class="ds-btn ds-btn-gold" onclick="closeOdds()">閉じる</button></div>'),
+ ('k221', 'zh', '<div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeOdds()">關閉</button></div>',
+                '{5}\n    <div class="modal-foot"><button class="ds-btn ds-btn-glass" onclick="closeOdds();openRatesPage()">{4}</button><button class="ds-btn ds-btn-gold" onclick="closeOdds()">關閉</button></div>'),
+]
+for tok, lang, old, new in V133:
+    container = SRC if lang == 'ko' else TR[tok]
+    key = tok if lang == 'ko' else lang
+    cur = container[key]
+    if old not in cur:
+        errs_pre.append('%s %s: v133 old not found: %r' % (tok, lang, old[:60]))
+        continue
+    container[key] = cur.replace(old, new)
+
+# k211: 뽑기 버튼 바로 아래에 확률표 공개 링크 버튼({15}) + 대만 고정 문구 자리({16}) 추가
+K211_LINK = {
+ 'ko': ('      <button class="ds-btn ds-btn-ghost" style="height:48px;font-size:17px" onclick="openOdds()">{8} 확률 보기</button>\n',
+        '      <div style="display:flex;gap:8px;flex:0 0 auto">\n        <button class="ds-btn ds-btn-ghost" style="height:48px;font-size:16px;flex:1 1 0;padding:0 8px" onclick="openOdds()">{8} 확률 보기</button>\n        <button class="ds-btn ds-btn-ghost rates-link-btn" style="height:48px;font-size:16px;flex:1 1 0;padding:0 8px;width:auto" onclick="openRatesPage()">{15}</button>\n      </div>\n      {16}\n'),
+ 'en': ('      <button class="ds-btn ds-btn-ghost" style="height:48px;font-size:17px" onclick="openOdds()">{8} View Rates</button>\n',
+        '      <div style="display:flex;gap:8px;flex:0 0 auto">\n        <button class="ds-btn ds-btn-ghost" style="height:48px;font-size:16px;flex:1 1 0;padding:0 8px" onclick="openOdds()">{8} View Rates</button>\n        <button class="ds-btn ds-btn-ghost rates-link-btn" style="height:48px;font-size:16px;flex:1 1 0;padding:0 8px;width:auto" onclick="openRatesPage()">{15}</button>\n      </div>\n      {16}\n'),
+ 'ja': ('      <button class="ds-btn ds-btn-ghost" style="height:48px;font-size:17px" onclick="openOdds()">{8} 確率を見る</button>\n',
+        '      <div style="display:flex;gap:8px;flex:0 0 auto">\n        <button class="ds-btn ds-btn-ghost" style="height:48px;font-size:16px;flex:1 1 0;padding:0 8px" onclick="openOdds()">{8} 確率を見る</button>\n        <button class="ds-btn ds-btn-ghost rates-link-btn" style="height:48px;font-size:16px;flex:1 1 0;padding:0 8px;width:auto" onclick="openRatesPage()">{15}</button>\n      </div>\n      {16}\n'),
+ 'zh': ('      <button class="ds-btn ds-btn-ghost" style="height:48px;font-size:17px" onclick="openOdds()">{8} 查看機率</button>\n',
+        '      <div style="display:flex;gap:8px;flex:0 0 auto">\n        <button class="ds-btn ds-btn-ghost" style="height:48px;font-size:16px;flex:1 1 0;padding:0 8px" onclick="openOdds()">{8} 查看機率</button>\n        <button class="ds-btn ds-btn-ghost rates-link-btn" style="height:48px;font-size:16px;flex:1 1 0;padding:0 8px;width:auto" onclick="openRatesPage()">{15}</button>\n      </div>\n      {16}\n'),
+}
+for _lang, (_old, _new) in K211_LINK.items():
+    _cont = SRC if _lang == 'ko' else TR['k211']
+    _key = 'k211' if _lang == 'ko' else _lang
+    if _old not in _cont[_key]:
+        errs_pre.append('k211 %s: v133 link anchor old not found' % _lang)
+        continue
+    _cont[_key] = _cont[_key].replace(_old, _new)
+
+# 4) k375 허브 광고 보상 패널 — 실제 보상형 광고 시청 버튼으로 전환
+K375_AD = {
+ 'ko': ('      <div class="panel-title">광고 보상 <span class="soon-chip">이용 불가</span></div>\n'
+        '      <div class="ad-body">\n'
+        '        <div class="ad-tv ic-badge">{9}</div>\n'
+        '        <div class="ad-headline">광고 1회 · 보석 30개</div>\n'
+        '        <div class="ad-sub">광고 보상은 현재 이용할 수 없어요</div>\n'
+        '        <div class="ad-limit">하루 최대 <b>{10}회</b></div>\n'
+        '        <button class="ds-btn ds-btn-gold ad-btn" onclick="openAdNotice()">안내 보기</button>\n'
+        '        <div class="ad-reset">광고 재생과 보상 지급은 지원되지 않아요</div>\n'
+        '      </div>\n',
+        '      <div class="panel-title">광고 보상</div>\n'
+        '      <div class="ad-body">\n'
+        '        <div class="ad-tv ic-badge">{9}</div>\n'
+        '        <div class="ad-headline">광고 1회 · 보석 30개</div>\n'
+        '        <div class="ad-sub">광고를 끝까지 보면 보석 30개를 받아요</div>\n'
+        '        <div class="ad-limit">하루 최대 <b>{10}회</b></div>\n'
+        '        <button class="ds-btn ds-btn-gold ad-btn" onclick="watchAd()">광고 보고 받기</button>\n'
+        '        <div class="ad-reset">광고 시청을 끝까지 완료한 경우에만 보상이 지급돼요</div>\n'
+        '      </div>\n'),
+ 'en': ('      <div class="panel-title">Ad Rewards <span class="soon-chip">Unavailable</span></div>\n'
+        '      <div class="ad-body">\n'
+        '        <div class="ad-tv ic-badge">{9}</div>\n'
+        '        <div class="ad-headline">1 ad · 30 Gems</div>\n'
+        '        <div class="ad-sub">Ad rewards are currently unavailable</div>\n'
+        '        <div class="ad-limit">Up to <b>{10} times</b> a day</div>\n'
+        '        <button class="ds-btn ds-btn-gold ad-btn" onclick="openAdNotice()">Details</button>\n'
+        '        <div class="ad-reset">Ad playback and reward grants are not supported</div>\n'
+        '      </div>\n',
+        '      <div class="panel-title">Ad Rewards</div>\n'
+        '      <div class="ad-body">\n'
+        '        <div class="ad-tv ic-badge">{9}</div>\n'
+        '        <div class="ad-headline">1 ad · 30 Gems</div>\n'
+        '        <div class="ad-sub">Watch an ad to the end to get 30 Gems</div>\n'
+        '        <div class="ad-limit">Up to <b>{10} times</b> a day</div>\n'
+        '        <button class="ds-btn ds-btn-gold ad-btn" onclick="watchAd()">Watch &amp; Earn</button>\n'
+        '        <div class="ad-reset">Rewards are granted only after you watch the ad to the end</div>\n'
+        '      </div>\n'),
+ 'ja': ('      <div class="panel-title">広告報酬 <span class="soon-chip">利用不可</span></div>\n'
+        '      <div class="ad-body">\n'
+        '        <div class="ad-tv ic-badge">{9}</div>\n'
+        '        <div class="ad-headline">広告1回 · ジェム30個</div>\n'
+        '        <div class="ad-sub">広告報酬は現在ご利用いただけません</div>\n'
+        '        <div class="ad-limit">1日最大 <b>{10}回</b></div>\n'
+        '        <button class="ds-btn ds-btn-gold ad-btn" onclick="openAdNotice()">案内を見る</button>\n'
+        '        <div class="ad-reset">広告の再生と報酬付与には対応していません</div>\n'
+        '      </div>\n',
+        '      <div class="panel-title">広告報酬</div>\n'
+        '      <div class="ad-body">\n'
+        '        <div class="ad-tv ic-badge">{9}</div>\n'
+        '        <div class="ad-headline">広告1回 · ジェム30個</div>\n'
+        '        <div class="ad-sub">広告を最後まで視聴するとジェム30個もらえます</div>\n'
+        '        <div class="ad-limit">1日最大 <b>{10}回</b></div>\n'
+        '        <button class="ds-btn ds-btn-gold ad-btn" onclick="watchAd()">広告を見て受け取る</button>\n'
+        '        <div class="ad-reset">広告を最後まで視聴した場合のみ報酬が付与されます</div>\n'
+        '      </div>\n'),
+ 'zh': ('      <div class="panel-title">廣告獎勵 <span class="soon-chip">無法使用</span></div>\n'
+        '      <div class="ad-body">\n'
+        '        <div class="ad-tv ic-badge">{9}</div>\n'
+        '        <div class="ad-headline">廣告 1 次 · 30 顆寶石</div>\n'
+        '        <div class="ad-sub">目前無法使用廣告獎勵</div>\n'
+        '        <div class="ad-limit">每日最多 <b>{10} 次</b></div>\n'
+        '        <button class="ds-btn ds-btn-gold ad-btn" onclick="openAdNotice()">查看說明</button>\n'
+        '        <div class="ad-reset">不支援廣告播放與獎勵發放</div>\n'
+        '      </div>\n',
+        '      <div class="panel-title">廣告獎勵</div>\n'
+        '      <div class="ad-body">\n'
+        '        <div class="ad-tv ic-badge">{9}</div>\n'
+        '        <div class="ad-headline">廣告 1 次 · 30 顆寶石</div>\n'
+        '        <div class="ad-sub">完整觀看廣告即可獲得 30 顆寶石</div>\n'
+        '        <div class="ad-limit">每日最多 <b>{10} 次</b></div>\n'
+        '        <button class="ds-btn ds-btn-gold ad-btn" onclick="watchAd()">觀看廣告領取</button>\n'
+        '        <div class="ad-reset">僅於完整觀看廣告後發放獎勵</div>\n'
+        '      </div>\n'),
+}
+for _lang, (_old, _new) in K375_AD.items():
+    _cont = SRC if _lang == 'ko' else TR['k375']
+    _key = 'k375' if _lang == 'ko' else _lang
+    if _old not in _cont[_key]:
+        errs_pre.append('k375 %s: v133 ad panel old not found' % _lang)
+        continue
+    _cont[_key] = _cont[_key].replace(_old, _new)
+
+# 5) k414 계정 연동 화면 — 정식 Google 로그인 안내 문구로 교체
+V133_G = [
+ ('k414', 'ko', 'Google 로그인은 지금은 이용할 수 없어요. 이메일 인증번호로 계정을 연동할 수 있어요.', 'Google 계정으로 로그인해 다른 기기에서도 이어서 플레이할 수 있어요.'),
+ ('k414', 'en', 'Google Sign-In is currently unavailable. You can link your account with an email verification code.', 'Sign in with Google to continue playing on other devices.'),
+ ('k414', 'ja', 'Googleログインは現在ご利用いただけません。メール認証コードでアカウントを連携できます。', 'Google アカウントでログインすると、他の端末でも続きをプレイできます。'),
+ ('k414', 'zh', 'Google 登入目前無法使用。可使用電子郵件驗證碼連結帳號。', '使用 Google 帳號登入，即可在其他裝置接續遊玩。'),
+]
+for tok, lang, old, new in V133_G:
+    container = SRC if lang == 'ko' else TR[tok]
+    key = tok if lang == 'ko' else lang
+    cur = container[key]
+    if old not in cur:
+        errs_pre.append('%s %s: v133 google note old not found' % (tok, lang))
+        continue
+    container[key] = cur.replace(old, new)
+
+# 6) k426 Google 로그인 안내 모달 — 웹(브라우저)에서만 표시되는 안내로 교체
+K426B = {
+ 'ko': '<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>\n    <div class="modal-title center">Google 로그인</div>\n    <div class="info-text" style="text-align:center">Google 로그인은 앱에서 이용할 수 있어요.<br>이메일 인증번호로도 계정을 연동할 수 있어요.</div>\n    <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal()">확인</button></div>',
+ 'en': '<button class="modal-close" onclick="closeModal()" aria-label="Close">{0}</button>\n    <div class="modal-title center">Google Sign-In</div>\n    <div class="info-text" style="text-align:center">Google Sign-In is available in the app.<br>You can also link your account with an email verification code.</div>\n    <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal()">OK</button></div>',
+ 'ja': '<button class="modal-close" onclick="closeModal()" aria-label="閉じる">{0}</button>\n    <div class="modal-title center">Google ログイン</div>\n    <div class="info-text" style="text-align:center">Google ログインはアプリでご利用いただけます。<br>メール認証コードでもアカウントを連携できます。</div>\n    <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal()">確認</button></div>',
+ 'zh': '<button class="modal-close" onclick="closeModal()" aria-label="關閉">{0}</button>\n    <div class="modal-title center">Google 登入</div>\n    <div class="info-text" style="text-align:center">Google 登入可在應用程式內使用。<br>也可使用電子郵件驗證碼連結帳號。</div>\n    <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal()">確定</button></div>',
+}
+SRC['k426'] = K426B['ko']
+for _l in ('en', 'ja', 'zh'):
+    TR['k426'][_l] = K426B[_l]
+
 # ---- validate ----
 errs = list(errs_pre)
 missing = [k for k in SRC if k not in TR]

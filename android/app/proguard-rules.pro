@@ -32,5 +32,8 @@
 }
 -keep class com.jinguni.stadiumnight.** { *; }
 -keep class androidx.webkit.** { *; }
+# v1.3.3: Android Credential Manager (Google 로그인)
+-if class androidx.credentials.CredentialManager
+-keep class androidx.credentials.playservices.** { *; }
 -dontwarn org.apache.cordova.**
 -keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod

@@ -1,9 +1,17 @@
 package com.jinguni.stadiumnight;
 
+import android.os.Bundle;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        // v1.3.3: 앱 전용 Google 로그인 플러그인 등록 (node_modules 플러그인이 아니라 수동 등록)
+        registerPlugin(GoogleAuthPlugin.class);
+        super.onCreate(savedInstanceState);
+    }
 
     /**
      * Pauses every audio source in the WebView immediately when the app goes to background
