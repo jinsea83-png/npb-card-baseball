@@ -5,6 +5,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 /* v1.3.0: API_BASE — 로컬 서버(origin+/v1) 또는 Edge Function `api`(https://<ref>.supabase.co/functions/v1/api/v1). window.__NPB_API_BASE 로 덮어쓴다 */
 const API_BASE=(location.protocol.startsWith("http")?((window.__NPB_API_BASE)||(location.origin+"/v1")):"");
 let PITY_MAX=50, AD_DAILY_LIMIT=5;
+/* v1.3.5: AdMob SSV 409 AD_SSV_PENDING 재시도 통합 — 광고 보상 placement 리터럴은 이 상수 1곳뿐 (서버·콘솔과 동일 문자열) */
+const AD_REWARD_PLACEMENT="rewarded_main";
 /* v1.3.4: X-App-Version 1.3.4 · 가챠 우측 패널 넘침은 index.html CSS에서 수정 */
 /* v1.3.3: 가챠 확률표 공개 페이지 · AdMob 광고 단위(진구니 스튜디오) · 대만 기회당첨 고정 문구 */
 const RATES_URL="https://jinguni.com/rates/stadium-night/";
@@ -161,9 +163,9 @@ const Adapter={
   newIdem(){try{if(window.crypto&&crypto.randomUUID)return crypto.randomUUID()}catch(e){}return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==="x"?r:(r&0x3|0x8)).toString(16)})},
   loadSession(){try{const x=JSON.parse(localStorage.getItem(ADAPTER_KEYS.session)||"null");if(x&&x.access_token){this.session=x;token=x.access_token;return x}}catch(e){}return null},
   storeSession(x){this.session=x;if(x){try{localStorage.setItem(ADAPTER_KEYS.session,JSON.stringify(x))}catch(e){}token=x.access_token}else{try{localStorage.removeItem(ADAPTER_KEYS.session)}catch(e){}token=""}},
-  headers(idem){const h={"Content-Type":"application/json","X-App-Version":"1.3.4","X-Platform":clientPlatform()};if(this.session&&this.session.access_token)h.Authorization="Bearer "+this.session.access_token;if(idem)h["X-Idempotency-Key"]=idem;return h},
+  headers(idem){const h={"Content-Type":"application/json","X-App-Version":"1.3.5","X-Platform":clientPlatform()};if(this.session&&this.session.access_token)h.Authorization="Bearer "+this.session.access_token;if(idem)h["X-Idempotency-Key"]=idem;return h},
   async raw(method,path,body,opt){opt=opt||{};let r;const ctl=new AbortController();const tid=setTimeout(()=>ctl.abort(),opt.timeout||9000);
-    try{r=await fetch(API_BASE+path,{method:method,headers:this.headers(opt.noIdem?null:this.newIdem()),body:body!==undefined?JSON.stringify(body):undefined,signal:ctl.signal})}
+    try{r=await fetch(API_BASE+path,{method:method,headers:this.headers(opt.noIdem?null:(opt.idem||this.newIdem())),body:body!==undefined?JSON.stringify(body):undefined,signal:ctl.signal})}
     catch(e){clearTimeout(tid);const err=new ApiErr("NETWORK",tr(ERR_KO.NETWORK));err.network=true;throw err}
     clearTimeout(tid);
     let j={};try{j=await r.json()}catch(e){}
@@ -207,7 +209,7 @@ const Adapter={
   /* v1.2.1 로컬 세이브 → 서버 (1회). 원본은 bb_state_pre_v130_backup 에 보존(설계 6.2 A-6) */
   async migrateLocal(){try{const raw=this.localLegacyState||JSON.parse(localStorage.getItem("bb_state")||"null");if(!raw||!raw.cards||!raw.season)return false;
       try{localStorage.setItem(ADAPTER_KEYS.backup,JSON.stringify(raw))}catch(e){}
-      const r=await this.raw("POST","/saves/npb/migrate",{local_state:raw,local_saved_at:localStorage.getItem(ADAPTER_KEYS.localSavedAt)||new Date().toISOString(),client_version:"1.3.4"});
+      const r=await this.raw("POST","/saves/npb/migrate",{local_state:raw,local_saved_at:localStorage.getItem(ADAPTER_KEYS.localSavedAt)||new Date().toISOString(),client_version:"1.3.5"});
       this.applySave(r.data);try{localStorage.setItem(ADAPTER_KEYS.migrated,"1")}catch(e){}
       this.lastMigration={migrated:true,from:r.data.migrated_from,rev:r.data.rev};return true;
     }catch(e){
@@ -250,7 +252,8 @@ const Adapter={
   claimMission(scope,id){return this.mutate("/games/npb/missions/"+encodeURIComponent(id)+"/claim",{period:scope})},
   claimAllMissions(scope){return this.mutate("/games/npb/missions/claim-all",{period:scope})},
   claimTier(id){return this.mutate("/games/npb/pvp/tiers/"+encodeURIComponent(id)+"/claim",{})},
-  async adRewardClaim(placement){const j=await this.raw("POST","/games/npb/ad-reward/claim",{placement:placement||"default"});if(j&&j.data){if(j.data.state)this.applySave(j.data);else this.applyPatch(j.data);this.setNetState("online");}return (j&&j.data)||null},
+  /* v1.3.5: 광고 보상 청구 — 409 AD_SSV_PENDING 재시도에서도 같은 X-Idempotency-Key(idemKey)를 쓴다 */
+  claimAdReward(idemKey,body){return this.raw("POST","/games/npb/ad-reward/claim",body||{placement:AD_REWARD_PLACEMENT,ssv_trans_id:null},{idem:idemKey})},
   async fetchConfig(){try{const j=await this.raw("GET","/config",undefined,{noIdem:true,timeout:4000});const g=(j&&j.data&&j.data.gacha_rates)||null;if(g)applyGachaRates(g);return g||null}catch(e){return null}},
   /* 계정 연동: 이메일 OTP · Google (게스트 → 계정 전환) */
   async requestEmailOtp(email){const j=await this.raw("POST","/auth/email/otp",{email},{noIdem:true});return j.data},
@@ -1306,17 +1309,20 @@ function onRewardAdReward(){
   adRewardSeen=true;
   adClaimP=claimAdRewardOnline();
 }
+/* v1.3.5: 광고 시청 완료(OnUserEarnedReward) 콜백에서만 청구한다 → 409 AD_SSV_PENDING 은 같은 idemKey 로 최대 3회 재시도 */
 async function claimAdRewardOnline(){
-  try{
-    const d=await Adapter.adRewardClaim("rewarded_main");
-    if(d){ try{renderHead()}catch(e){} return T("k437"); }
-    return T("k439");
-  }catch(e){
-    const code=(e&&e.code)||"";
-    if(code==="AD_NOT_READY")return T("k031");
-    if(code==="LIMIT_REACHED"||code==="ALREADY_CLAIMED")return T("k438",[AD_DAILY_LIMIT]);
-    return T("k439");
-  }
+  let msg=null;
+  await claimAdRewardWithRetry({
+    placement:AD_REWARD_PLACEMENT,
+    onReward:function(data){ msg=applyAdReward(data,function(){}); },
+    onError:function(e){
+      const code=(e&&e.code)||"";
+      if(code==="AD_NOT_READY")msg=T("k031");
+      else if(code==="LIMIT_REACHED"||code==="ALREADY_CLAIMED")msg=T("k438",[AD_DAILY_LIMIT]);
+      else msg=T("k439");
+    }
+  });
+  return msg;
 }
 function onRewardAdDismissed(){
   const flow=adFlow, seen=adRewardSeen, cp=adClaimP;
@@ -1327,6 +1333,7 @@ function onRewardAdDismissed(){
   if(cp)cp.then(msg=>{ if(msg)toast(msg) });
 }
 async function watchAd(){
+  if(adRewardClaimInFlight)return adRewardClaimInFlight;
   if(adFlow)return;
   if(S.adCount>=AD_DAILY_LIMIT){ toast(T("k438",[AD_DAILY_LIMIT])); return; }
   const A=admobPlugin();
@@ -1361,6 +1368,111 @@ async function maybeShowInterstitial(){
 }
 function openAdNotice(){
   openModal(T("k383",[ic("close"),AD_DAILY_LIMIT]),{boxCls:"confirm-box",kind:"adNotice"})}
+
+/* ===== v1.3.5: AdMob SSV 보상 청구 — 409 AD_SSV_PENDING 재시도 드롭인 (BEGIN) =====
+ * POST /v1/games/npb/ad-reward/claim  { placement: AD_REWARD_PLACEMENT, ssv_trans_id: null }
+ * - 409 AD_SSV_PENDING 만 "같은 X-Idempotency-Key" 로 max(기본 백오프 2s→4s→6s, retry_after_ms) 대기 후 최대 3회 재시도
+ * - 그 외 오류(401/429 LIMIT_REACHED/422/네트워크)는 재시도 없이 기존 오류 토스트 계약(onError) 유지
+ * - 중복 클릭 잠금: 진행 중이면 같은 약속 반환 + 버튼 disabled/aria-busy, finally 에서 반드시 해제
+ * - 4개 국어 토스트: k445(확인 대기 중) · k446(재시도 초과 미수신) · k447(정상 지급 완료)
+ *   (v1.3.3 이 k431~k444 를 이미 사용해 v1.3.5 토스트 토큰은 다음 빈 번호 k445~k447 로 옮겼다) */
+const AD_SSV_PENDING_CODE="AD_SSV_PENDING";
+const AD_SSV_RETRY_DELAYS_MS=Object.freeze([2000,4000,6000]);
+const AD_SSV_TOAST_KEYS=Object.freeze({pending:"k445",pendingTimeout:"k446",rewarded:"k447"});
+let adRewardClaimInFlight=null;
+
+function isAdRewardClaimInFlight(){return adRewardClaimInFlight!==null}
+
+function setAdRewardLock(locked){
+  try{
+    if(typeof document==="undefined")return;
+    document.querySelectorAll("[data-ad-claim-btn], .ad-btn").forEach(function(btn){
+      btn.disabled=!!locked;
+      if(btn.classList)btn.classList.toggle("is-busy",!!locked);
+      if(btn.setAttribute)btn.setAttribute("aria-busy",locked?"true":"false");
+    });
+  }catch(e){}
+}
+
+function normalizeAdClaimError(err,fallbackStatus){
+  if(err&&typeof err==="object"){
+    const be=(err.body&&err.body.error)||{};
+    const code=err.code||be.code||"INTERNAL";
+    const out={code:code,message:err.message||be.message||code,status:err.status||fallbackStatus||0};
+    if(be.retry_after_ms!==undefined)out.retry_after_ms=be.retry_after_ms;
+    if(err.retry_after_ms!==undefined)out.retry_after_ms=err.retry_after_ms;
+    if(be.retryable!==undefined)out.retryable=be.retryable;
+    if(err.network)out.network=true;
+    return out;
+  }
+  return {code:"INTERNAL",message:String(err||"INTERNAL"),status:fallbackStatus||0};
+}
+
+/* 성공 응답 반영: 서버 wallets·state·rev 반영 후 광고 보상 지급 토스트(k447). 지급 문구를 돌려준다 */
+function applyAdReward(data,notify){
+  let gain=30;
+  try{
+    if(data){
+      if(data.state)Adapter.applySave(data);else Adapter.applyPatch(data);
+      try{Adapter.setNetState("online")}catch(e){}
+      const g=Number(data.reward_gems!==undefined?data.reward_gems:(data.reward&&data.reward.gems));
+      if(Number.isFinite(g)&&g>0)gain=g;
+    }
+    if(typeof renderHead==="function")renderHead();
+  }catch(e){}
+  const text=T(AD_SSV_TOAST_KEYS.rewarded,[gain]);
+  (typeof notify==="function"?notify:toast)(text);
+  return text;
+}
+
+/* 같은 광고 1회 시청 = 같은 idemKey(최초 요청 + 최대 3회 재시도), 새 광고 시청은 호출 1번당 새 키 자동 생성 */
+async function claimAdRewardWithRetry(opts){
+  opts=opts||{};
+  if(adRewardClaimInFlight)return adRewardClaimInFlight;
+  const transport=opts.transport||function(body,idemKey){return Adapter.claimAdReward(idemKey,body).then(function(j){return {ok:true,status:200,data:(j&&j.data!==undefined)?j.data:j}},function(err){return {ok:false,status:(err&&err.status)||0,error:err}})};
+  const delaysMs=opts.delaysMs||AD_SSV_RETRY_DELAYS_MS;
+  const sleep=opts.sleep||function(ms){return new Promise(function(resolve){setTimeout(resolve,ms)})};
+  const showToast=opts.showToast||toast;
+  const onReward=opts.onReward||function(data){return applyAdReward(data,showToast)};
+  const onError=opts.onError||function(e){showToast((e&&e.message)||String(e))};
+  const onPendingGaveUp=opts.onPendingGaveUp||function(){};
+  const idemKey=opts.idemKey||Adapter.newIdem();
+  const body={placement:opts.placement||AD_REWARD_PLACEMENT,ssv_trans_id:null};
+  adRewardClaimInFlight=(async function(){
+    let attempt=0;
+    setAdRewardLock(true);
+    try{
+      for(;;){
+        let res;
+        try{res=await transport(body,idemKey,attempt)}
+        catch(err){const error=normalizeAdClaimError(err);onError(error);return {status:"error",error,attempts:attempt+1,idemKey}}
+        if(res&&res.ok===true){await onReward(res.data,res);return {status:"rewarded",data:res.data,attempts:attempt+1,idemKey}}
+        const error=normalizeAdClaimError((res&&res.error)||{code:"INTERNAL"},res&&res.status);
+        if(error.code===AD_SSV_PENDING_CODE){
+          if(attempt<delaysMs.length){
+            const serverMs=Number(error.retry_after_ms);
+            const floorMs=Number.isFinite(serverMs)&&serverMs>0?serverMs:0;
+            const waitMs=Math.max(delaysMs[attempt],floorMs);
+            showToast(T(AD_SSV_TOAST_KEYS.pending));
+            await sleep(waitMs);
+            attempt+=1;
+            continue;
+          }
+          showToast(T(AD_SSV_TOAST_KEYS.pendingTimeout));
+          onPendingGaveUp();
+          return {status:"pending_timeout",attempts:attempt+1,idemKey};
+        }
+        onError(error);
+        return {status:"error",error,attempts:attempt+1,idemKey};
+      }
+    }finally{
+      adRewardClaimInFlight=null;
+      setAdRewardLock(false);
+    }
+  })();
+  return adRewardClaimInFlight;
+}
+/* ===== v1.3.5: AdMob SSV 보상 청구 — 409 AD_SSV_PENDING 재시도 드롭인 (END) ===== */
 
 /* ===== SETTINGS / ACCOUNT ===== */
 function openSettings(){settingsView="main";renderSettings()}
@@ -1474,7 +1586,7 @@ if(typeof window!=="undefined"){window.BB={get S(){return S},get token(){return 
   openConnectionInfo,reconnectOnline,offlineNotice,openApiErrorModal,sendEmailOtp,verifyEmailOtp,googleAccountLink,afterAccountLink,saveLocalOnly,accountShortLabel,netBadgeHTML,
   get bgmStatus(){return {enabled:bgmEnabled(),track:bgmKey,want:bgmTrackForScreen(),paused:bgmEl?bgmEl.paused:true,volume:bgmEl?bgmEl.volume:0,time:bgmEl?bgmEl.currentTime:0,unlocked:bgmUnlocked,lifePaused:bgmLifePaused}},
   pauseBgm,resumeBgm,syncBgm,toggleBgm,
-  newMatch,simAll,go,render,draw,showResultModal,openOdds,openSettings,openLineScore,watchAd,openAdNotice,openShopNotice,autoDeck,TEAMS,PLAYERS,ODDS,enterGame,onBack,applyGachaRates,get PITY_MAX(){return PITY_MAX},get AD_IDS(){return AD_IDS},maybeShowInterstitial,openRatesPage,setState:function(x){S=normalize(x);save();render()},
+  newMatch,simAll,go,render,draw,showResultModal,openOdds,openSettings,openLineScore,watchAd,openAdNotice,openShopNotice,isAdRewardClaimInFlight,claimAdRewardWithRetry,applyAdReward,setAdRewardLock,normalizeAdClaimError,AD_SSV_PENDING_CODE,AD_SSV_RETRY_DELAYS_MS,AD_SSV_TOAST_KEYS,AD_REWARD_PLACEMENT,autoDeck,TEAMS,PLAYERS,ODDS,enterGame,onBack,applyGachaRates,get PITY_MAX(){return PITY_MAX},get AD_IDS(){return AD_IDS},maybeShowInterstitial,openRatesPage,setState:function(x){S=normalize(x);save();render()},
   PVP,get pvpOpps(){return pvpOpps},get rankingTab(){return rankingTab},get missionTab(){return missionTab},get mailView(){return mailView},
   startPvp,newMatchPvp,refreshOpps,setRankTab,tierBadgeHTML,
   openAttendance,claimAttendance,attClaimable,attNextDay,

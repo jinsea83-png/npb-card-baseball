@@ -231,6 +231,32 @@ for _k, _v in V133_NEW.items():
     SRC[_k] = _v['ko']
     TR[_k] = {'en': _v['en'], 'ja': _v['ja'], 'zh': _v['zh']}
 
+# ---- v1.3.5: AdMob SSV 409 AD_SSV_PENDING 클라이언트 재시도 토스트 (ko·en·ja·zh-TW) ----
+# 0) 설정 화면 버전 표기 v1.3.3 -> v1.3.5 (v1.3.4 는 CSS만 수정해 표기가 v1.3.3 으로 남아 있었음)
+SRC['k391'] = SRC['k391'].replace('v1.3.3', 'v1.3.5')
+for _l in ('en', 'ja', 'zh'):
+    TR['k391'][_l] = TR['k391'][_l].replace('v1.3.3', 'v1.3.5')
+# 1) v1.3.5 신규 토스트 토큰 — k431~k433 은 v1.3.3(확률표·Google 로그인·AdMob 안내)이 이미 사용 → 다음 빈 번호 k445~k447
+V135_NEW = {
+ 'k445': {'ko': '광고 보상을 확인하고 있어요. 잠시만 기다려 주세요.',
+          'en': 'Checking your ad reward. Please wait a moment.',
+          'ja': '広告報酬を確認しています。少々お待ちください。',
+          'zh': '正在確認廣告獎勵，請稍候片刻。'},
+ 'k446': {'ko': '광고 보상이 아직 확인되지 않았어요. 잠시 후 다시 확인해 주세요.',
+          'en': "Your ad reward isn't confirmed yet. Please check again in a moment.",
+          'ja': '広告報酬の確認がまだ完了していません。しばらくしてからもう一度ご確認ください。',
+          'zh': '廣告獎勵尚未確認完成，請稍後再確認一次。'},
+ 'k447': {'ko': '광고 보상으로 보석 {0}개를 받았어요!',
+          'en': 'You received {0} Gems as an ad reward!',
+          'ja': '広告報酬としてジェム{0}個を受け取りました！',
+          'zh': '已獲得 {0} 顆寶石作為廣告獎勵！'},
+}
+for _k, _v in V135_NEW.items():
+    if _k in SRC:
+        errs_pre.append('%s: v135 token id already exists' % _k)
+    SRC[_k] = _v['ko']
+    TR[_k] = {'en': _v['en'], 'ja': _v['ja'], 'zh': _v['zh']}
+
 # 3) 가챠 확률·천장(SSR 3% · SR 12% · R 35% · N 50% · 천장 50회) + 확률표 공개 링크 버튼 · 대만 고정 문구 자리
 V133 = []
 # k211 뽑기 화면
