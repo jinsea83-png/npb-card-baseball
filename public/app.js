@@ -2,7 +2,7 @@
 /* ===== STADIUM NIGHT CARD BASEBALL — client app ===== */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-/* v1.3.0: API_BASE — 로컬 Mock(origin+/v1) 또는 Edge Function `api`(https://<ref>.supabase.co/functions/v1/api/v1). window.__NPB_API_BASE 로 덮어쓴다 */
+/* v1.3.0: API_BASE — 로컬 서버(origin+/v1) 또는 Edge Function `api`(https://<ref>.supabase.co/functions/v1/api/v1). window.__NPB_API_BASE 로 덮어쓴다 */
 const API_BASE=(location.protocol.startsWith("http")?((window.__NPB_API_BASE)||(location.origin+"/v1")):"");
 const PITY_MAX=30, AD_DAILY_LIMIT=5;
 const SLOT_ORDER=["P","C","1B","2B","3B","SS","LF","CF","RF","DH"];
@@ -117,7 +117,7 @@ const Adapter={
   newIdem(){try{if(window.crypto&&crypto.randomUUID)return crypto.randomUUID()}catch(e){}return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==="x"?r:(r&0x3|0x8)).toString(16)})},
   loadSession(){try{const x=JSON.parse(localStorage.getItem(ADAPTER_KEYS.session)||"null");if(x&&x.access_token){this.session=x;token=x.access_token;return x}}catch(e){}return null},
   storeSession(x){this.session=x;if(x){try{localStorage.setItem(ADAPTER_KEYS.session,JSON.stringify(x))}catch(e){}token=x.access_token}else{try{localStorage.removeItem(ADAPTER_KEYS.session)}catch(e){}token=""}},
-  headers(idem){const h={"Content-Type":"application/json","X-App-Version":"1.3.1","X-Platform":"android"};if(this.session&&this.session.access_token)h.Authorization="Bearer "+this.session.access_token;if(idem)h["X-Idempotency-Key"]=idem;return h},
+  headers(idem){const h={"Content-Type":"application/json","X-App-Version":"1.3.2","X-Platform":"android"};if(this.session&&this.session.access_token)h.Authorization="Bearer "+this.session.access_token;if(idem)h["X-Idempotency-Key"]=idem;return h},
   async raw(method,path,body,opt){opt=opt||{};let r;const ctl=new AbortController();const tid=setTimeout(()=>ctl.abort(),opt.timeout||9000);
     try{r=await fetch(API_BASE+path,{method:method,headers:this.headers(opt.noIdem?null:this.newIdem()),body:body!==undefined?JSON.stringify(body):undefined,signal:ctl.signal})}
     catch(e){clearTimeout(tid);const err=new ApiErr("NETWORK",tr(ERR_KO.NETWORK));err.network=true;throw err}
@@ -161,7 +161,7 @@ const Adapter={
   /* v1.2.1 로컬 세이브 → 서버 (1회). 원본은 bb_state_pre_v130_backup 에 보존(설계 6.2 A-6) */
   async migrateLocal(){try{const raw=this.localLegacyState||JSON.parse(localStorage.getItem("bb_state")||"null");if(!raw||!raw.cards||!raw.season)return false;
       try{localStorage.setItem(ADAPTER_KEYS.backup,JSON.stringify(raw))}catch(e){}
-      const r=await this.raw("POST","/saves/npb/migrate",{local_state:raw,local_saved_at:localStorage.getItem(ADAPTER_KEYS.localSavedAt)||new Date().toISOString(),client_version:"1.3.1"});
+      const r=await this.raw("POST","/saves/npb/migrate",{local_state:raw,local_saved_at:localStorage.getItem(ADAPTER_KEYS.localSavedAt)||new Date().toISOString(),client_version:"1.3.2"});
       this.applySave(r.data);try{localStorage.setItem(ADAPTER_KEYS.migrated,"1")}catch(e){}
       this.lastMigration={migrated:true,from:r.data.migrated_from,rev:r.data.rev};return true;
     }catch(e){
@@ -1269,7 +1269,7 @@ async function sendEmailOtp(){
   const em=($("#otpEmail")?$("#otpEmail").value:"").trim();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast(T("k419"));return}
   if(!Adapter.isOnline()){toast(T("k420"));return}
-  try{const d=await Adapter.requestEmailOtp(em);const hint=$("#otpHint");if(hint)hint.innerHTML=T("k421",[d&&d.dev_code?T("k422",[esc(d.dev_code)]):""]);toast(T("k423"));}
+  try{await Adapter.requestEmailOtp(em);const hint=$("#otpHint");if(hint)hint.innerHTML=T("k421",[""]);toast(T("k423"));}
   catch(e){toast(e.message||String(e))}
 }
 async function verifyEmailOtp(){
@@ -1281,9 +1281,8 @@ async function verifyEmailOtp(){
 async function googleAccountLink(){
   const tok=window.__NPB_GOOGLE_ID_TOKEN||"";
   if(tok){if(!Adapter.isOnline()){toast(T("k420"));return}try{const r=await Adapter.googleLogin(tok);afterAccountLink(r,"Google");}catch(e){toast(e.message||String(e))}return}
-  openModal(T("k426",[ic("close")]),{boxCls:"confirm-box",kind:"googleMock"});
+  openModal(T("k426",[ic("close")]),{boxCls:"confirm-box",kind:"googleInfo"});
 }
-async function mockGoogleLink(){closeModal();if(!Adapter.isOnline()){toast(T("k420"));return}try{const r=await Adapter.googleLogin("mock-google-demo@example.com");afterAccountLink(r,"Google");}catch(e){toast(e.message||String(e))}}
 function afterAccountLink(r,label){
   settingsView="main";render();renderSettings();
   if(r&&r.switched){toast(T("k427"));
@@ -1292,10 +1291,10 @@ function afterAccountLink(r,label){
 }
 async function logout(){await Adapter.logout();userName="";try{localStorage.removeItem("bb_state");localStorage.removeItem(ADAPTER_KEYS.backup)}catch(e){}S=normalize(starter());if(!Object.keys(S.deck).length)autoDeck(true);saveLocalOnly();settingsView="main";render();renderSettings();toast(T("k430"))}
 
-/* ===== expose for QA ===== */
+/* ===== expose runtime hooks ===== */
 if(typeof window!=="undefined"){window.BB={get S(){return S},get token(){return token},get serverOk(){return serverOk},get tab(){return tab},get match(){return match},get selSlot(){return selSlot},
   Adapter,get adapter(){return Adapter},get online(){return Adapter.isOnline()},get networkState(){return networkState},get rev(){return Adapter.rev},get lastRecovery(){return Adapter.lastRecovery},get lastMigration(){return Adapter.lastMigration},get lastSavePut(){return Adapter.lastSavePut},
-  openConnectionInfo,reconnectOnline,offlineNotice,openApiErrorModal,sendEmailOtp,verifyEmailOtp,googleAccountLink,mockGoogleLink,afterAccountLink,saveLocalOnly,accountShortLabel,netBadgeHTML,
+  openConnectionInfo,reconnectOnline,offlineNotice,openApiErrorModal,sendEmailOtp,verifyEmailOtp,googleAccountLink,afterAccountLink,saveLocalOnly,accountShortLabel,netBadgeHTML,
   get bgmStatus(){return {enabled:bgmEnabled(),track:bgmKey,want:bgmTrackForScreen(),paused:bgmEl?bgmEl.paused:true,volume:bgmEl?bgmEl.volume:0,time:bgmEl?bgmEl.currentTime:0,unlocked:bgmUnlocked,lifePaused:bgmLifePaused}},
   pauseBgm,resumeBgm,syncBgm,toggleBgm,
   newMatch,simAll,go,render,draw,showResultModal,openOdds,openSettings,openLineScore,watchAd,openAdNotice,openShopNotice,autoDeck,TEAMS,PLAYERS,ODDS,enterGame,onBack,setState:function(x){S=normalize(x);save();render()},

@@ -5,7 +5,7 @@ import json, re, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOK = json.load(open(os.path.join(ROOT, 'tools/i18n_tokens.json'), encoding='utf-8'))
 SRC = {t['id']: t['src'] for t in TOK}
-SRC['k391'] = SRC['k391'].replace('v1.3.0', 'v1.3.1')
+SRC['k391'] = SRC['k391'].replace('v1.3.0', 'v1.3.2')
 SRC['k056'] = SRC['k056'].replace('<b>{1}</b>을(를) 이용할 수 없어요.', '<b>{1}</b> 이용할 수 없어요.')
 SRC['k082'] = SRC['k082'].replace('{2} · {3}', '{2}{3}')
 
@@ -126,6 +126,53 @@ for tok, lang, old, new in W131:
         errs_pre.append('%s %s: old not found: %r' % (tok, lang, old[:50]))
         continue
     container[key] = cur.replace(old, new)
+
+# ---- v1.3.2: 테스트/목업 연동 UI·문구 전면 제거 (ko·en·ja·zh-TW) ----
+# 1) 이메일 OTP '테스트용 코드' 토큰(k422)은 생성물에서 완전히 삭제한다.
+SRC.pop('k422', None)
+TR.pop('k422', None)
+
+# 2) 계정 연동 화면(k414)의 Google 안내 문장 교체 — Mock/테스트 토큰 문구 제거
+W132 = [
+ ('k414', 'ko', 'Google 로그인은 앱의 Google 로그인 SDK(네이티브 브리지)가 연결되면 정식으로 열려요. 지금은 Mock 테스트 토큰으로 연동 흐름을 확인할 수 있어요.',
+                 'Google 로그인은 지금은 이용할 수 없어요. 이메일 인증번호로 계정을 연동할 수 있어요.'),
+ ('k414', 'en', "Google sign-in opens officially once the app's Google Sign-In SDK (native bridge) is connected. For now you can test the linking flow with a Mock test token.",
+                 'Google Sign-In is currently unavailable. You can link your account with an email verification code.'),
+ ('k414', 'ja', 'Googleログインは、アプリのGoogleログインSDK（ネイティブブリッジ）が接続されると正式に開きます。現在はMockテストトークンで連携フローを確認できます。',
+                 'Googleログインは現在ご利用いただけません。メール認証コードでアカウントを連携できます。'),
+ ('k414', 'zh', 'Google 登入將在應用程式的 Google 登入 SDK（原生橋接）接妥後正式開放。目前可使用 Mock 測試權杖確認連結流程。',
+                 'Google 登入目前無法使用。可使用電子郵件驗證碼連結帳號。'),
+]
+for tok, lang, old, new in W132:
+    container = SRC if lang == 'ko' else TR[tok]
+    key = tok if lang == 'ko' else lang
+    cur = container[key]
+    if old not in cur:
+        errs_pre.append('%s %s: old not found: %r' % (tok, lang, old[:50]))
+        continue
+    container[key] = cur.replace(old, new)
+
+# 3) Google 로그인 안내 모달(k426) — 테스트 토큰 연동 버튼/문구 제거, 닫기 버튼만 있는 안내로 교체
+K426 = {
+ 'ko': '<button class="modal-close" onclick="closeModal()" aria-label="닫기">{0}</button>\n    <div class="modal-title center">Google 로그인</div>\n    <div class="info-text" style="text-align:center">Google 로그인은 지금은 이용할 수 없어요.<br>이메일 인증번호로 계정을 연동할 수 있어요.</div>\n    <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal()">확인</button></div>',
+ 'en': '<button class="modal-close" onclick="closeModal()" aria-label="Close">{0}</button>\n    <div class="modal-title center">Google Sign-In</div>\n    <div class="info-text" style="text-align:center">Google Sign-In is currently unavailable.<br>You can link your account with an email verification code.</div>\n    <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal()">OK</button></div>',
+ 'ja': '<button class="modal-close" onclick="closeModal()" aria-label="閉じる">{0}</button>\n    <div class="modal-title center">Google ログイン</div>\n    <div class="info-text" style="text-align:center">Googleログインは現在ご利用いただけません。<br>メール認証コードでアカウントを連携できます。</div>\n    <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal()">確認</button></div>',
+ 'zh': '<button class="modal-close" onclick="closeModal()" aria-label="關閉">{0}</button>\n    <div class="modal-title center">Google 登入</div>\n    <div class="info-text" style="text-align:center">Google 登入目前無法使用。<br>可使用電子郵件驗證碼連結帳號。</div>\n    <div class="modal-foot"><button class="ds-btn ds-btn-gold" onclick="closeModal()">確定</button></div>',
+}
+SRC['k426'] = K426['ko']
+for _l in ('en', 'ja', 'zh'):
+    TR['k426'][_l] = K426[_l]
+
+# 4) 'demo'가 들어간 CSS 클래스명을 중립 이름으로 (index.html 스타일시트와 동일)
+for _k in list(SRC.keys()):
+    SRC[_k] = SRC[_k].replace('pv-demo-badge', 'pv-practice-badge')
+for _k, _tr in TR.items():
+    for _l in ('en', 'ja', 'zh'):
+        _tr[_l] = _tr[_l].replace('pv-demo-badge', 'pv-practice-badge')
+
+# 5) 설정 화면 버전 표기 v1.3.1 -> v1.3.2 (en/ja/zh)
+for _l in ('en', 'ja', 'zh'):
+    TR['k391'][_l] = TR['k391'][_l].replace('v1.3.1', 'v1.3.2')
 
 # ---- validate ----
 errs = list(errs_pre)
@@ -369,7 +416,7 @@ data = {
 }
 
 RUNTIME = r'''
-/* ===== STADIUM NIGHT v1.3.1 i18n runtime (ko · en · ja · zh-TW) ===== */
+/* ===== STADIUM NIGHT v1.3.2 i18n runtime (ko · en · ja · zh-TW) ===== */
 (function(){
 "use strict";
 var SUPPORTED=["ko","en","ja","zh-TW"];
